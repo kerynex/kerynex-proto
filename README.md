@@ -54,6 +54,10 @@ go test ./...
 | [`errors/`](errors/) | Go 业务错误与 Connect 状态转换 |
 | [`gen/go/`](gen/go/) | 生成的 Go 类型和 Connect 接口 |
 
+## 版本发布
+
+维护者在合并到 `main` 的提交上推送新的稳定标签 `vMAJOR.MINOR.PATCH`。[工作流](.github/workflows/verify.yml)验证代码、标签来源和版本顺序后，自动创建 [GitHub Release](https://github.com/kerynex/kerynex-proto/releases)。发布协议源码与已验证的 Go 绑定。依赖此协议的仓库可独立更新使用的模块版本或检出标签。
+
 ## 参与项目
 
 [贡献指南](CONTRIBUTING.md) · [行为准则](CODE_OF_CONDUCT.md) · [安全报告](SECURITY.md)
