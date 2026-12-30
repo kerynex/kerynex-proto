@@ -37,6 +37,7 @@ jobs:
       - uses: bufbuild/buf-setup-action@v1
         with:
           version: '1.76.0'
+          github_token: ${{ github.token }}
       - name: Verify generated protocol
         run: |
           go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
