@@ -1,0 +1,117 @@
+syntax = "proto3";
+package shared.v1;
+
+import "buf/validate/validate.proto";
+import "shared/v1/user.proto";
+
+option go_package = "github.com/kerynex/kerynex-proto/gen/go/shared/v1;sharedv1";
+
+// AgentStatus defines agent lifecycle states.
+enum AgentStatus {
+  // Unspecified.
+  AGENT_STATUS_UNSPECIFIED = 0;
+  // Agent is active and operational.
+  AGENT_STATUS_ACTIVE = 1;
+  // Agent has been permanently deleted (soft-delete).
+  AGENT_STATUS_DELETED = 2;
+}
+
+// AgentVisibility defines agent discoverability and addability.
+enum AgentVisibility {
+  // Unspecified.
+  AGENT_VISIBILITY_UNSPECIFIED = 0;
+  // Agent is publicly listed in the directory. Any user can search and add.
+  AGENT_VISIBILITY_PUBLIC = 1;
+  // Agent is private. Only the creator can use it (auto-added on creation).
+  AGENT_VISIBILITY_PRIVATE = 2;
+}
+
+// AgentCommandInfo represents a registered agent slash command.
+message AgentCommandInfo {
+  // Command name (e.g. "/help").
+  string command = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 32
+  }];
+  // Command description.
+  string description = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 256
+  }];
+}
+
+// AgentCommandList is a wrapper for serializing a list of commands
+// as a single protobuf message.
+message AgentCommandList {
+  // Registered commands.
+  repeated AgentCommandInfo items = 1;
+}
+
+// AgentInfo is the public profile view of an agent, visible to all users.
+message AgentInfo {
+  // Agent user info (user_id, username, nickname, avatar_url, account_type).
+  // The signature field in UserInfo serves as the agent description.
+  UserInfo user = 1;
+  // Agent creator info.
+  UserInfo creator = 2;
+  // Agent status (active/deleted).
+  AgentStatus status = 3;
+  // Agent visibility (public/private).
+  AgentVisibility visibility = 4;
+  // Whether this is a system agent (e.g. AgentRoot).
+  bool is_system_agent = 5;
+  // Registered slash commands.
+  repeated AgentCommandInfo commands = 6;
+  // Whether Mini App is enabled for this agent.
+  bool mini_app_enabled = 7;
+  // Mini App entry URL (HTTPS).
+  string mini_app_url = 8;
+  // Mini App permission bitmask.
+  int32 mini_app_permissions = 9;
+  // Agent creation time (Unix ms).
+  int64 created_at = 10;
+}
+
+// AgentProfile is the developer-facing full detail of an agent's profile.
+message AgentProfile {
+  // Agent user info (user_id, username, nickname, avatar_url, account_type, signature).
+  UserInfo user = 1;
+  // Agent status.
+  AgentStatus status = 2;
+  // Agent visibility.
+  AgentVisibility visibility = 3;
+  // Whether this is a system agent.
+  bool is_system_agent = 4;
+  // Agent event delivery mode.
+  AgentDeliveryMode delivery_mode = 5;
+  // Agent token prefix (e.g. "kxa_xxxx") for identification.
+  string token_prefix = 6;
+  // Secret key prefix for identification (e.g. "abcd1234...").
+  string secret_key_prefix = 7;
+  // Allowed IP addresses for API access.
+  repeated string ip_whitelist = 8;
+  // Registered slash commands.
+  repeated AgentCommandInfo commands = 9;
+  // Whether Mini App is enabled.
+  bool mini_app_enabled = 10;
+  // Mini App entry URL.
+  string mini_app_url = 11;
+  // Allowed web origins for Mini App security validation.
+  repeated string mini_app_allowed_origins = 12;
+  // Mini App permission bitmask.
+  int32 mini_app_permissions = 13;
+  // Agent creation time (Unix ms).
+  int64 created_at = 14;
+  // Agent last update time (Unix ms).
+  int64 updated_at = 15;
+}
+
+// AgentDeliveryMode defines the event delivery mode for an agent.
+enum AgentDeliveryMode {
+  // Unspecified.
+  AGENT_DELIVERY_MODE_UNSPECIFIED = 0;
+  // Events delivered via Webhook HTTP POST.
+  AGENT_DELIVERY_MODE_WEBHOOK = 1;
+  // Events delivered via WebSocket push.
+  AGENT_DELIVERY_MODE_WEBSOCKET = 2;
+}

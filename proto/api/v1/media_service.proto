@@ -1,0 +1,79 @@
+syntax = "proto3";
+package api.v1;
+
+import "buf/validate/validate.proto";
+import "shared/v1/media.proto";
+import "shared/v1/options.proto";
+
+option go_package = "github.com/kerynex/kerynex-proto/gen/go/api/v1;apiv1";
+
+// MediaService authorizes direct uploads and private downloads.
+service MediaService {
+  // Reserve space and request a short-lived, size-bound signed PUT.
+  rpc PrepareUpload(PrepareUploadRequest) returns (PrepareUploadResponse);
+  // Verify the staged object and publish the file metadata.
+  rpc CompleteUpload(CompleteUploadRequest) returns (CompleteUploadResponse);
+  // Only the uploader or a reader of a visible message may download.
+  rpc GetDownloadURL(GetDownloadURLRequest) returns (GetDownloadURLResponse);
+}
+
+// CompleteUploadRequest finalizes a direct upload.
+message CompleteUploadRequest {
+  // Upload session ID.
+  string session_id = 1 [(buf.validate.field).string.min_len = 1];
+}
+
+// CompleteUploadResponse contains the uploaded file metadata.
+message CompleteUploadResponse {
+  // Uploaded file metadata.
+  shared.v1.MediaFileInfo file = 1;
+}
+
+// ── Download messages ──
+
+// GetDownloadURLRequest requests a download URL for a private file.
+message GetDownloadURLRequest {
+  // File ID to download.
+  string file_id = 1 [(buf.validate.field).string.min_len = 1];
+}
+
+// GetDownloadURLResponse contains the time-limited download URL.
+message GetDownloadURLResponse {
+  // Signed download URL (expires in five minutes).
+  string url = 1 [(shared.v1.sensitive) = true];
+  // URL expiration time (Unix ms).
+  int64 expires_at = 2;
+}
+
+// PrepareUploadRequest describes a file before the client reads it.
+message PrepareUploadRequest {
+  // Original file name.
+  string file_name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 255
+  }];
+  // MIME content type.
+  string content_type = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 255
+  }];
+  // Intended usage (determines storage visibility).
+  shared.v1.MediaPurpose purpose = 3 [(buf.validate.field).enum = {
+    defined_only: true
+    not_in: [0]
+  }];
+  // Exact length in bytes, bound to the PUT signature.
+  int64 size = 4 [(buf.validate.field).int64 = {gt: 0, lte: 104857600}];
+}
+
+// PrepareUploadResponse contains the signed PUT target for this file.
+message PrepareUploadResponse {
+  // Opaque identifier for CompleteUpload.
+  string session_id = 2;
+  // Short-lived signed PUT URL. Never log or persist it.
+  string upload_url = 3 [(shared.v1.sensitive) = true];
+  // Required headers. The HTTP client supplies Content-Length from the body.
+  map<string, string> headers = 4 [(shared.v1.sensitive) = true];
+  // PUT expiration timestamp in Unix milliseconds.
+  int64 expires_at = 5;
+}

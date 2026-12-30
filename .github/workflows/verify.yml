@@ -1,0 +1,45 @@
+name: Verify and package
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    timeout-minutes: 45
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: kerynex-proto
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: kerynex-proto
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: kerynex-proto/go.mod
+          cache-dependency-path: kerynex-proto/go.sum
+      - name: Build and test
+        run: |
+          go mod download
+          go mod verify
+          go build -mod=readonly ./...
+          go vet ./...
+          go test -count=1 ./...
+          git diff --exit-code -- go.mod go.sum
+      - uses: bufbuild/buf-setup-action@v1
+        with:
+          version: '1.76.0'
+      - name: Verify generated protocol
+        run: |
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
+          go install connectrpc.com/connect/cmd/protoc-gen-connect-go@v1.19.1
+          make generate
+          test -z "$(git status --porcelain -- gen)"
