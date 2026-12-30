@@ -54,6 +54,10 @@ Review the generated diff in `gen/go/`. The [Go](proto/buf.gen.go.yaml) and [Con
 | [`errors/`](errors/) | Go business errors and Connect status mapping |
 | [`gen/go/`](gen/go/) | Generated Go types and Connect interfaces |
 
+## Releases
+
+Push a new stable `vMAJOR.MINOR.PATCH` tag on a commit already merged into `main`. The [workflow](.github/workflows/verify.yml) verifies the code, tag ancestry and version order before publishing a [GitHub Release](https://github.com/kerynex/kerynex-proto/releases). The source release includes verified Go bindings. Consumers can update their Go module versions or check out tags independently.
+
 ## Community
 
 Project policies and issue forms are in Simplified Chinese.
