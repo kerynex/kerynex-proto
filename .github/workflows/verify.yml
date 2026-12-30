@@ -38,6 +38,12 @@ jobs:
         with:
           version: '1.72.0'
           github_token: ${{ github.token }}
+      # The Go printer formats comments in generated bindings.
+      - name: Use the release toolchain for code generation
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.5'
+          cache: false
       - name: Verify generated protocol
         run: |
           go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
