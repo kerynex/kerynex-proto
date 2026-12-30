@@ -36,11 +36,12 @@ jobs:
           git diff --exit-code -- go.mod go.sum
       - uses: bufbuild/buf-setup-action@v1
         with:
-          version: '1.76.0'
+          version: '1.72.0'
           github_token: ${{ github.token }}
       - name: Verify generated protocol
         run: |
           go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
           go install connectrpc.com/connect/cmd/protoc-gen-connect-go@v1.19.1
           make generate
+          git diff --exit-code -- gen
           test -z "$(git status --porcelain -- gen)"
