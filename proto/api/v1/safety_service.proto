@@ -1,0 +1,332 @@
+syntax = "proto3";
+package api.v1;
+
+import "buf/validate/validate.proto";
+import "shared/v1/options.proto";
+
+option go_package = "github.com/kerynex/kerynex-proto/gen/go/api/v1;apiv1";
+
+// SafetyService handles personal privacy, operator support and scoped sharing.
+service SafetyService {
+  // Send a single-use challenge to the signed-in account.
+  rpc RequestAccountDeletion(RequestAccountDeletionRequest) returns (RequestAccountDeletionResponse) {
+    option (shared.v1.user_only) = true;
+  }
+  // Permanently retire the current account and revoke its sessions.
+  rpc DeleteAccount(DeleteAccountRequest) returns (DeleteAccountResponse) {
+    option (shared.v1.user_only) = true;
+  }
+  // Report one visible message. Repeated reports return the same receipt.
+  rpc ReportMessage(ReportMessageRequest) returns (ReportMessageResponse) {
+    option (shared.v1.user_only) = true;
+  }
+  // Submit a private request to this server operator.
+  rpc ContactSupport(ContactSupportRequest) returns (ContactSupportResponse) {
+    option (shared.v1.user_only) = true;
+  }
+  // List only the caller’s reports and support requests, newest first.
+  rpc ListCases(ListCasesRequest) returns (ListCasesResponse) {
+    option (shared.v1.user_only) = true;
+  }
+  // Share one authored message with one participating agent for up to a day.
+  rpc GrantAgentAccess(GrantAgentAccessRequest) returns (GrantAgentAccessResponse) {
+    option (shared.v1.user_only) = true;
+  }
+  // Stop future access to a grant owned by the caller.
+  rpc RevokeAgentAccess(RevokeAgentAccessRequest) returns (RevokeAgentAccessResponse) {
+    option (shared.v1.user_only) = true;
+  }
+  // List the caller’s active grants, newest first.
+  rpc ListAgentGrants(ListAgentGrantsRequest) returns (ListAgentGrantsResponse) {
+    option (shared.v1.user_only) = true;
+  }
+}
+
+// A private receipt. Evidence and operator identity are never returned.
+message SafetyCase {
+  // case id.
+  int64 case_id = 1;
+  // reason.
+  string reason = 2;
+  // One of open, dismissed, resolved, restricted or restored.
+  string status = 3;
+  // response.
+  string response = 4 [(shared.v1.sensitive) = true];
+  // created at.
+  int64 created_at = 5;
+  // conversation id.
+  int64 conversation_id = 6;
+  // message id.
+  int64 message_id = 7;
+}
+
+// An expiring grant for the current version of one message. No implicit thread or parent access.
+message AgentGrant {
+  // grant id.
+  int64 grant_id = 1;
+  // owner id.
+  int32 owner_id = 2;
+  // agent id.
+  int32 agent_id = 3;
+  // conversation id.
+  int64 conversation_id = 4;
+  // message id.
+  int64 message_id = 5;
+  // Explicitly allow the attached file and its thumbnail.
+  bool include_attachment = 6;
+  // Expiry in Unix milliseconds.
+  int64 expires_at = 7;
+}
+
+// Send a single-use challenge to the signed-in account.
+message RequestAccountDeletionRequest {}
+
+// Result of RequestAccountDeletion.
+message RequestAccountDeletionResponse {
+  // challenge.
+  string challenge = 1 [(shared.v1.sensitive) = true];
+  // expires in.
+  int32 expires_in = 2;
+}
+
+// Permanently retire the current account and revoke its sessions.
+message DeleteAccountRequest {
+  // challenge.
+  string challenge = 1 [
+    (shared.v1.sensitive) = true,
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 256
+    }
+  ];
+  // code.
+  string code = 2 [
+    (shared.v1.sensitive) = true,
+    (buf.validate.field).string.pattern = "^[0-9]{6}$"
+  ];
+  // Must be explicitly true after explaining the irreversible effects.
+  bool confirm = 3 [(buf.validate.field).bool.const = true];
+}
+
+// Result of DeleteAccount.
+message DeleteAccountResponse {}
+
+// Report one visible message. Repeated reports return the same receipt.
+message ReportMessageRequest {
+  // conversation id.
+  int64 conversation_id = 1 [(buf.validate.field).int64.gt = 0];
+  // message id.
+  int64 message_id = 2 [(buf.validate.field).int64.gt = 0];
+  // reason.
+  string reason = 3 [(buf.validate.field).string = {
+    in: [
+      "spam",
+      "abuse",
+      "fraud",
+      "unsafe",
+      "other"
+    ]
+  }];
+  // detail.
+  string detail = 4 [
+    (shared.v1.sensitive) = true,
+    (buf.validate.field).string.max_len = 1000
+  ];
+}
+
+// Result of ReportMessage.
+message ReportMessageResponse {
+  // receipt.
+  SafetyCase receipt = 1;
+}
+
+// Submit a private request to this server operator.
+message ContactSupportRequest {
+  // detail.
+  string detail = 1 [
+    (shared.v1.sensitive) = true,
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 1000
+      pattern: ".*[^\\s].*"
+    }
+  ];
+}
+
+// Result of ContactSupport.
+message ContactSupportResponse {
+  // receipt.
+  SafetyCase receipt = 1;
+}
+
+// List only the caller’s reports and support requests, newest first.
+message ListCasesRequest {
+  // Exclusive cursor, zero starts the first page of 50.
+  int64 before_id = 1 [(buf.validate.field).int64.gte = 0];
+}
+
+// Result of ListCases.
+message ListCasesResponse {
+  // cases.
+  repeated SafetyCase cases = 1;
+}
+
+// Share one authored message with one participating agent for up to a day.
+message GrantAgentAccessRequest {
+  // conversation id.
+  int64 conversation_id = 1 [(buf.validate.field).int64.gt = 0];
+  // message id.
+  int64 message_id = 2 [(buf.validate.field).int64.gt = 0];
+  // agent id.
+  int32 agent_id = 3 [(buf.validate.field).int32.gt = 0];
+  // Explicitly allow the attached file and its thumbnail.
+  bool include_attachment = 4;
+  // ttl seconds.
+  int32 ttl_seconds = 5 [(buf.validate.field).int32 = {
+    gte: 60
+    lte: 86400
+  }];
+}
+
+// Result of GrantAgentAccess.
+message GrantAgentAccessResponse {
+  // grant.
+  AgentGrant grant = 1;
+}
+
+// Stop future access to a grant owned by the caller.
+message RevokeAgentAccessRequest {
+  // grant id.
+  int64 grant_id = 1 [(buf.validate.field).int64.gt = 0];
+}
+
+// Result of RevokeAgentAccess.
+message RevokeAgentAccessResponse {}
+
+// List the caller’s active grants, newest first.
+message ListAgentGrantsRequest {
+  // Exclusive cursor, zero starts the first page of 50.
+  int64 before_id = 1 [(buf.validate.field).int64.gte = 0];
+}
+
+// Result of ListAgentGrants.
+message ListAgentGrantsResponse {
+  // grants.
+  repeated AgentGrant grants = 1;
+}
+
+// HelpService is available without a login. A purpose-bound email challenge
+// never creates an account or grants an authenticated client session.
+service HelpService {
+  // Send a verification code without disclosing membership.
+  rpc RequestHelpCode(RequestHelpCodeRequest) returns (RequestHelpCodeResponse) {
+    option (shared.v1.skip_auth) = true;
+  }
+  // Open a private request after proving control of a mailbox.
+  rpc SubmitHelp(SubmitHelpRequest) returns (SubmitHelpResponse) {
+    option (shared.v1.skip_auth) = true;
+  }
+  // Read just one status and reply using its private receipt.
+  rpc ReadHelp(ReadHelpRequest) returns (ReadHelpResponse) {
+    option (shared.v1.skip_auth) = true;
+  }
+  // Retire the same account verified at challenge creation. Never creates one.
+  rpc DeleteByEmail(DeleteByEmailRequest) returns (DeleteByEmailResponse) {
+    option (shared.v1.skip_auth) = true;
+  }
+}
+
+// Email verification for a single purpose.
+message RequestHelpCodeRequest {
+  // Bare mailbox.
+  string email = 1 [
+    (shared.v1.sensitive) = true,
+    (buf.validate.field).string = {
+      email: true
+      max_len: 254
+    }
+  ];
+  // Either support or permanent account deletion.
+  string purpose = 2 [(buf.validate.field).string = {
+    in: [
+      "support",
+      "delete"
+    ]
+  }];
+}
+// Short-lived request handle.
+message RequestHelpCodeResponse {
+  // Single-use code session.
+  string challenge = 1 [(shared.v1.sensitive) = true];
+  // Lifetime in seconds.
+  int32 expires_in = 2;
+}
+// Private text sent to the operator.
+message SubmitHelpRequest {
+  // Support challenge.
+  string challenge = 1 [
+    (shared.v1.sensitive) = true,
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 256
+    }
+  ];
+  // Verification code.
+  string code = 2 [
+    (shared.v1.sensitive) = true,
+    (buf.validate.field).string.pattern = "^[0-9]{6}$"
+  ];
+  // No credentials or private message history.
+  string detail = 3 [
+    (shared.v1.sensitive) = true,
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 1000
+      pattern: ".*[^\\s].*"
+    }
+  ];
+}
+// Keep the receipt private. It is not returned again.
+message SubmitHelpResponse {
+  // Operator case number.
+  int64 case_id = 1;
+  // High-entropy capability for read-only access to this case.
+  string receipt = 2 [(shared.v1.sensitive) = true];
+}
+// Read one private response.
+message ReadHelpRequest {
+  // Private receipt issued at submission.
+  string receipt = 1 [
+    (shared.v1.sensitive) = true,
+    (buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{43}$"
+  ];
+}
+// Public-facing status only.
+message ReadHelpResponse {
+  // Operator case number.
+  int64 case_id = 1;
+  // Current status.
+  string status = 2;
+  // Reply to the requester.
+  string response = 3 [(shared.v1.sensitive) = true];
+}
+// Confirm permanent deletion.
+message DeleteByEmailRequest {
+  // Deletion challenge.
+  string challenge = 1 [
+    (shared.v1.sensitive) = true,
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 256
+    }
+  ];
+  // Verification code.
+  string code = 2 [
+    (shared.v1.sensitive) = true,
+    (buf.validate.field).string.pattern = "^[0-9]{6}$"
+  ];
+  // Must be explicitly true.
+  bool confirm = 3 [(buf.validate.field).bool.const = true];
+}
+// No account data is returned.
+message DeleteByEmailResponse {}
