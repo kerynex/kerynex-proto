@@ -1497,8 +1497,9 @@ func (x *StreamContent) GetErrorMessage() string {
 }
 
 // ReplyContext identifies the immediate parent in this conversation.
-// If the target is no longer visible, keep only its ID. Never expose
-// a stale preview or sender details for an inaccessible target.
+// Shared events carry only the target ID. On authenticated reads, resolve
+// the preview for this viewer. Omit preview and sender details for a hidden
+// or recalled target. A preview never grants access to the original.
 type ReplyContext struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Replied message ID.

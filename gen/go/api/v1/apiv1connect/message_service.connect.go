@@ -201,7 +201,9 @@ type MessageServiceClient interface {
 	// Neither history query changes read state. Apply the same membership,
 	// history visibility and per-user deletion rules as for message history.
 	// Return NOT_FOUND when neither the root nor any reply is visible, or
-	// when a reply ID is supplied as the root. Check membership first.
+	// when a reply ID is supplied as the root. A page beyond the last reply
+	// is empty, not NOT_FOUND. Check membership before checking existence.
+	// A hidden root does not hide otherwise visible replies.
 	GetThreadHistory(context.Context, *connect.Request[v1.GetThreadHistoryRequest]) (*connect.Response[v1.GetThreadHistoryResponse], error)
 	// SubmitCardAction reports an Adaptive Card Action.Submit to the
 	// server. The server forwards the action data to the agent that sent
@@ -578,7 +580,9 @@ type MessageServiceHandler interface {
 	// Neither history query changes read state. Apply the same membership,
 	// history visibility and per-user deletion rules as for message history.
 	// Return NOT_FOUND when neither the root nor any reply is visible, or
-	// when a reply ID is supplied as the root. Check membership first.
+	// when a reply ID is supplied as the root. A page beyond the last reply
+	// is empty, not NOT_FOUND. Check membership before checking existence.
+	// A hidden root does not hide otherwise visible replies.
 	GetThreadHistory(context.Context, *connect.Request[v1.GetThreadHistoryRequest]) (*connect.Response[v1.GetThreadHistoryResponse], error)
 	// SubmitCardAction reports an Adaptive Card Action.Submit to the
 	// server. The server forwards the action data to the agent that sent

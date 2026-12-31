@@ -473,6 +473,7 @@ type SendMessageResponse struct {
 	// Message creation time (Unix ms).
 	CreatedAt int64 `protobuf:"varint,2,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	// Server-derived root for a reply, identical to MessageEnvelope.thread_root_id.
+	// An idempotent retry returns the original root, ID and creation time.
 	// Absent for top-level messages.
 	ThreadRootId  *int64 `protobuf:"varint,3,opt,name=thread_root_id,json=threadRootId,proto3,oneof" json:"thread_root_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1278,7 +1279,8 @@ type GetThreadHistoryRequest_BeforeMessageId struct {
 }
 
 type GetThreadHistoryRequest_AfterMessageId struct {
-	// Newer replies, ascending. Continue with the largest returned reply ID.
+	// Newer replies, ascending. Zero starts at the oldest visible reply.
+	// Continue with the largest returned reply ID.
 	AfterMessageId int64 `protobuf:"varint,4,opt,name=after_message_id,json=afterMessageId,proto3,oneof"`
 }
 
@@ -1997,13 +1999,14 @@ const file_api_v1_message_service_proto_rawDesc = "" +
 	"\n" +
 	"message_id\x18\x02 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\tmessageId\"J\n" +
 	"\x12GetMessageResponse\x124\n" +
-	"\amessage\x18\x01 \x01(\v2\x1a.shared.v1.MessageEnvelopeR\amessage\"\xf9\x01\n" +
+	"\amessage\x18\x01 \x01(\v2\x1a.shared.v1.MessageEnvelopeR\amessage\"\x8f\x03\n" +
 	"\x18GetMessageHistoryRequest\x120\n" +
-	"\x0fconversation_id\x18\x01 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\x0econversationId\x12/\n" +
-	"\x11before_message_id\x18\x02 \x01(\x03H\x00R\x0fbeforeMessageId\x88\x01\x01\x12-\n" +
-	"\x10after_message_id\x18\x03 \x01(\x03H\x01R\x0eafterMessageId\x88\x01\x01\x12 \n" +
+	"\x0fconversation_id\x18\x01 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\x0econversationId\x128\n" +
+	"\x11before_message_id\x18\x02 \x01(\x03B\a\xbaH\x04\"\x02 \x00H\x00R\x0fbeforeMessageId\x88\x01\x01\x126\n" +
+	"\x10after_message_id\x18\x03 \x01(\x03B\a\xbaH\x04\"\x02(\x00H\x01R\x0eafterMessageId\x88\x01\x01\x12 \n" +
 	"\x05limit\x18\x04 \x01(\x05B\n" +
-	"\xbaH\a\x1a\x05\x18\xc8\x01(\x00R\x05limitB\x14\n" +
+	"\xbaH\a\x1a\x05\x18\xc8\x01(\x00R\x05limit:\x81\x01\xbaH~\x1a|\n" +
+	"\x18history.single_direction\x12\"specify at most one history cursor\x1a<!(has(this.before_message_id) && has(this.after_message_id))B\x14\n" +
 	"\x12_before_message_idB\x13\n" +
 	"\x11_after_message_id\"\xa8\x01\n" +
 	"\x19GetMessageHistoryResponse\x126\n" +
@@ -2014,7 +2017,7 @@ const file_api_v1_message_service_proto_rawDesc = "" +
 	"\x0fconversation_id\x18\x01 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\x0econversationId\x12-\n" +
 	"\x0ethread_root_id\x18\x02 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\fthreadRootId\x125\n" +
 	"\x11before_message_id\x18\x03 \x01(\x03B\a\xbaH\x04\"\x02 \x00H\x00R\x0fbeforeMessageId\x123\n" +
-	"\x10after_message_id\x18\x04 \x01(\x03B\a\xbaH\x04\"\x02 \x00H\x00R\x0eafterMessageId\x12 \n" +
+	"\x10after_message_id\x18\x04 \x01(\x03B\a\xbaH\x04\"\x02(\x00H\x00R\x0eafterMessageId\x12 \n" +
 	"\x05limit\x18\x05 \x01(\x05B\n" +
 	"\xbaH\a\x1a\x05\x18\xc8\x01(\x00R\x05limitB\b\n" +
 	"\x06cursor\"\xd5\x01\n" +

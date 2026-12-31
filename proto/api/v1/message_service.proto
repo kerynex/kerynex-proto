@@ -139,7 +139,9 @@ service MessageService {
   // Neither history query changes read state. Apply the same membership,
   // history visibility and per-user deletion rules as for message history.
   // Return NOT_FOUND when neither the root nor any reply is visible, or
-  // when a reply ID is supplied as the root. Check membership first.
+  // when a reply ID is supplied as the root. A page beyond the last reply
+  // is empty, not NOT_FOUND. Check membership before checking existence.
+  // A hidden root does not hide otherwise visible replies.
   rpc GetThreadHistory(GetThreadHistoryRequest) returns (GetThreadHistoryResponse);
 
   // SubmitCardAction reports an Adaptive Card Action.Submit to the
@@ -285,6 +287,7 @@ message SendMessageResponse {
   // Message creation time (Unix ms).
   int64 created_at = 2;
   // Server-derived root for a reply, identical to MessageEnvelope.thread_root_id.
+  // An idempotent retry returns the original root, ID and creation time.
   // Absent for top-level messages.
   optional int64 thread_root_id = 3;
 }
@@ -373,14 +376,19 @@ message GetMessageResponse {
 // after_message_id for forward (newer/incremental) pagination.
 // Omit both to start from the latest messages.
 message GetMessageHistoryRequest {
+  option (buf.validate.message).cel = {
+    id: "history.single_direction"
+    message: "specify at most one history cursor"
+    expression: "!(has(this.before_message_id) && has(this.after_message_id))"
+  };
   // Conversation ID.
   int64 conversation_id = 1 [(buf.validate.field).int64.gt = 0];
   // Backward cursor: return messages with message_id < this value.
   // When has_more=true, use the smallest message_id from the response.
-  optional int64 before_message_id = 2;
+  optional int64 before_message_id = 2 [(buf.validate.field).int64.gt = 0];
   // Forward cursor: return messages with message_id > this value.
   // When has_more=true, use the largest message_id from the response.
-  optional int64 after_message_id = 3;
+  optional int64 after_message_id = 3 [(buf.validate.field).int64.gte = 0];
   // Maximum number of messages to return (default: 50, max: 200).
   int32 limit = 4 [(buf.validate.field).int32 = {
     gte: 0
@@ -412,8 +420,9 @@ message GetThreadHistoryRequest {
   oneof cursor {
     // Older replies, descending. Continue with the smallest returned reply ID.
     int64 before_message_id = 3 [(buf.validate.field).int64.gt = 0];
-    // Newer replies, ascending. Continue with the largest returned reply ID.
-    int64 after_message_id = 4 [(buf.validate.field).int64.gt = 0];
+    // Newer replies, ascending. Zero starts at the oldest visible reply.
+    // Continue with the largest returned reply ID.
+    int64 after_message_id = 4 [(buf.validate.field).int64.gte = 0];
   }
   // Maximum replies per page. Zero selects the default of 50.
   int32 limit = 5 [(buf.validate.field).int32 = {gte: 0, lte: 200}];

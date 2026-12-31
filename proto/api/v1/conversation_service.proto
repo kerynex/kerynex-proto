@@ -158,7 +158,9 @@ message MarkAsReadRequest {
   // Conversation ID.
   int64 conversation_id = 1 [(buf.validate.field).int64.gt = 0];
   // Mark all messages up to and including this message ID as read.
-  // Must be >= current last_read_message_id (cannot go backwards).
+  // Older acknowledgements cannot move the position backwards. A future
+  // ID is capped at the current conversation high-water mark. Receipts
+  // carry the committed position, which can differ from the request.
   int64 up_to_message_id = 2 [(buf.validate.field).int64.gt = 0];
 }
 

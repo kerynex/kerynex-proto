@@ -39,6 +39,10 @@ Each reply appears in the conversation timeline. Send only the immediate target 
 
 On opening a conversation, keep the previous read position for scrolling and call `MarkAsRead` with the latest ID observed at entry. Moving from 100 to 300 clears 200 unread messages even if all are replies. Leaving early never resets the position to 100. A subsequent message 301 counts as one unread. Stream updates and edits reuse their message ID. Threads share the conversation read position.
 
+Both history queries accept at most one cursor direction. Use `after_message_id = 0` for the oldest visible entries. A supplied `before_message_id` must be positive. An exhausted page is empty. If neither the root nor any reply is visible, the thread query returns `NOT_FOUND`.
+
+Live and replayed events carry only the direct target ID in the reply context. Clients can render previews from messages visible to the active account or fetch them with an authenticated query. Clear previews of deleted or recalled targets. Read receipts report the committed position. Stale requests cannot move it backwards, and future IDs cannot acknowledge messages yet to arrive.
+
 See the [service definition](proto/api/v1/message_service.proto) and [contract tests](contract/thread_test.go).
 
 ## Change a protocol definition

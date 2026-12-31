@@ -363,7 +363,9 @@ type MarkAsReadRequest struct {
 	// Conversation ID.
 	ConversationId int64 `protobuf:"varint,1,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
 	// Mark all messages up to and including this message ID as read.
-	// Must be >= current last_read_message_id (cannot go backwards).
+	// Older acknowledgements cannot move the position backwards. A future
+	// ID is capped at the current conversation high-water mark. Receipts
+	// carry the committed position, which can differ from the request.
 	UpToMessageId int64 `protobuf:"varint,2,opt,name=up_to_message_id,json=upToMessageId,proto3" json:"up_to_message_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
