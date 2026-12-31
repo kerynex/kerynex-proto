@@ -398,7 +398,10 @@ type SendMessageRequest struct {
 	ConversationId int64 `protobuf:"varint,2,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
 	// Message body.
 	Body *v1.MessageBody `protobuf:"bytes,3,opt,name=body,proto3" json:"body,omitempty"`
-	// Message ID to reply to (optional).
+	// Direct target in this conversation. Omit for a top-level message.
+	// The server derives the root from target.thread_root_id or, if absent,
+	// target.message_id. Reject missing or hidden targets with NOT_FOUND and
+	// recalled targets with FAILED_PRECONDITION before allocating a new ID.
 	ReplyToMessageId *int64 `protobuf:"varint,4,opt,name=reply_to_message_id,json=replyToMessageId,proto3,oneof" json:"reply_to_message_id,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
@@ -468,7 +471,11 @@ type SendMessageResponse struct {
 	// Server-assigned message ID.
 	MessageId int64 `protobuf:"varint,1,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
 	// Message creation time (Unix ms).
-	CreatedAt     int64 `protobuf:"varint,2,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	CreatedAt int64 `protobuf:"varint,2,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	// Server-derived root for a reply, identical to MessageEnvelope.thread_root_id.
+	// An idempotent retry returns the original root, ID and creation time.
+	// Absent for top-level messages.
+	ThreadRootId  *int64 `protobuf:"varint,3,opt,name=thread_root_id,json=threadRootId,proto3,oneof" json:"thread_root_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -513,6 +520,13 @@ func (x *SendMessageResponse) GetMessageId() int64 {
 func (x *SendMessageResponse) GetCreatedAt() int64 {
 	if x != nil {
 		return x.CreatedAt
+	}
+	return 0
+}
+
+func (x *SendMessageResponse) GetThreadRootId() int64 {
+	if x != nil && x.ThreadRootId != nil {
+		return *x.ThreadRootId
 	}
 	return 0
 }
@@ -1158,6 +1172,197 @@ func (x *GetMessageHistoryResponse) GetRelatedUsers() []*v1.UserInfo {
 	return nil
 }
 
+// GetThreadHistoryRequest selects one page of replies, excluding the root.
+// Omit the cursor to receive the latest replies in descending message ID order.
+type GetThreadHistoryRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Conversation containing the thread.
+	ConversationId int64 `protobuf:"varint,1,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
+	// Top-level message ID within the conversation.
+	ThreadRootId int64 `protobuf:"varint,2,opt,name=thread_root_id,json=threadRootId,proto3" json:"thread_root_id,omitempty"`
+	// Exclusive conversation message ID boundary, not an offset or read position.
+	//
+	// Types that are valid to be assigned to Cursor:
+	//
+	//	*GetThreadHistoryRequest_BeforeMessageId
+	//	*GetThreadHistoryRequest_AfterMessageId
+	Cursor isGetThreadHistoryRequest_Cursor `protobuf_oneof:"cursor"`
+	// Maximum replies per page. Zero selects the default of 50.
+	Limit         int32 `protobuf:"varint,5,opt,name=limit,proto3" json:"limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetThreadHistoryRequest) Reset() {
+	*x = GetThreadHistoryRequest{}
+	mi := &file_api_v1_message_service_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetThreadHistoryRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetThreadHistoryRequest) ProtoMessage() {}
+
+func (x *GetThreadHistoryRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_v1_message_service_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetThreadHistoryRequest.ProtoReflect.Descriptor instead.
+func (*GetThreadHistoryRequest) Descriptor() ([]byte, []int) {
+	return file_api_v1_message_service_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *GetThreadHistoryRequest) GetConversationId() int64 {
+	if x != nil {
+		return x.ConversationId
+	}
+	return 0
+}
+
+func (x *GetThreadHistoryRequest) GetThreadRootId() int64 {
+	if x != nil {
+		return x.ThreadRootId
+	}
+	return 0
+}
+
+func (x *GetThreadHistoryRequest) GetCursor() isGetThreadHistoryRequest_Cursor {
+	if x != nil {
+		return x.Cursor
+	}
+	return nil
+}
+
+func (x *GetThreadHistoryRequest) GetBeforeMessageId() int64 {
+	if x != nil {
+		if x, ok := x.Cursor.(*GetThreadHistoryRequest_BeforeMessageId); ok {
+			return x.BeforeMessageId
+		}
+	}
+	return 0
+}
+
+func (x *GetThreadHistoryRequest) GetAfterMessageId() int64 {
+	if x != nil {
+		if x, ok := x.Cursor.(*GetThreadHistoryRequest_AfterMessageId); ok {
+			return x.AfterMessageId
+		}
+	}
+	return 0
+}
+
+func (x *GetThreadHistoryRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type isGetThreadHistoryRequest_Cursor interface {
+	isGetThreadHistoryRequest_Cursor()
+}
+
+type GetThreadHistoryRequest_BeforeMessageId struct {
+	// Older replies, descending. Continue with the smallest returned reply ID.
+	BeforeMessageId int64 `protobuf:"varint,3,opt,name=before_message_id,json=beforeMessageId,proto3,oneof"`
+}
+
+type GetThreadHistoryRequest_AfterMessageId struct {
+	// Newer replies, ascending. Zero starts at the oldest visible reply.
+	// Continue with the largest returned reply ID.
+	AfterMessageId int64 `protobuf:"varint,4,opt,name=after_message_id,json=afterMessageId,proto3,oneof"`
+}
+
+func (*GetThreadHistoryRequest_BeforeMessageId) isGetThreadHistoryRequest_Cursor() {}
+
+func (*GetThreadHistoryRequest_AfterMessageId) isGetThreadHistoryRequest_Cursor() {}
+
+// GetThreadHistoryResponse presents a flat view of the original messages.
+type GetThreadHistoryResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Root on every page, excluded from pagination. Absent if hidden from
+	// this caller. A visible recalled root retains its recall placeholder.
+	Root *v1.MessageEnvelope `protobuf:"bytes,1,opt,name=root,proto3" json:"root,omitempty"`
+	// Visible direct and indirect replies in cursor order. Every reply
+	// belongs to the requested conversation and has the requested root ID.
+	Replies []*v1.MessageEnvelope `protobuf:"bytes,2,rep,name=replies,proto3" json:"replies,omitempty"`
+	// True only if more visible replies exist in the requested direction.
+	HasMore bool `protobuf:"varint,3,opt,name=has_more,json=hasMore,proto3" json:"has_more,omitempty"`
+	// Distinct users referenced by visible messages and visible reply targets.
+	RelatedUsers  []*v1.UserInfo `protobuf:"bytes,4,rep,name=related_users,json=relatedUsers,proto3" json:"related_users,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetThreadHistoryResponse) Reset() {
+	*x = GetThreadHistoryResponse{}
+	mi := &file_api_v1_message_service_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetThreadHistoryResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetThreadHistoryResponse) ProtoMessage() {}
+
+func (x *GetThreadHistoryResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_v1_message_service_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetThreadHistoryResponse.ProtoReflect.Descriptor instead.
+func (*GetThreadHistoryResponse) Descriptor() ([]byte, []int) {
+	return file_api_v1_message_service_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *GetThreadHistoryResponse) GetRoot() *v1.MessageEnvelope {
+	if x != nil {
+		return x.Root
+	}
+	return nil
+}
+
+func (x *GetThreadHistoryResponse) GetReplies() []*v1.MessageEnvelope {
+	if x != nil {
+		return x.Replies
+	}
+	return nil
+}
+
+func (x *GetThreadHistoryResponse) GetHasMore() bool {
+	if x != nil {
+		return x.HasMore
+	}
+	return false
+}
+
+func (x *GetThreadHistoryResponse) GetRelatedUsers() []*v1.UserInfo {
+	if x != nil {
+		return x.RelatedUsers
+	}
+	return nil
+}
+
 // SubmitCardActionRequest reports an Adaptive Card Action.Submit.
 type SubmitCardActionRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1179,7 +1384,7 @@ type SubmitCardActionRequest struct {
 
 func (x *SubmitCardActionRequest) Reset() {
 	*x = SubmitCardActionRequest{}
-	mi := &file_api_v1_message_service_proto_msgTypes[20]
+	mi := &file_api_v1_message_service_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1191,7 +1396,7 @@ func (x *SubmitCardActionRequest) String() string {
 func (*SubmitCardActionRequest) ProtoMessage() {}
 
 func (x *SubmitCardActionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_v1_message_service_proto_msgTypes[20]
+	mi := &file_api_v1_message_service_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1204,7 +1409,7 @@ func (x *SubmitCardActionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitCardActionRequest.ProtoReflect.Descriptor instead.
 func (*SubmitCardActionRequest) Descriptor() ([]byte, []int) {
-	return file_api_v1_message_service_proto_rawDescGZIP(), []int{20}
+	return file_api_v1_message_service_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *SubmitCardActionRequest) GetConversationId() int64 {
@@ -1246,7 +1451,7 @@ type SubmitCardActionResponse struct {
 
 func (x *SubmitCardActionResponse) Reset() {
 	*x = SubmitCardActionResponse{}
-	mi := &file_api_v1_message_service_proto_msgTypes[21]
+	mi := &file_api_v1_message_service_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1258,7 +1463,7 @@ func (x *SubmitCardActionResponse) String() string {
 func (*SubmitCardActionResponse) ProtoMessage() {}
 
 func (x *SubmitCardActionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_v1_message_service_proto_msgTypes[21]
+	mi := &file_api_v1_message_service_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1271,7 +1476,7 @@ func (x *SubmitCardActionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitCardActionResponse.ProtoReflect.Descriptor instead.
 func (*SubmitCardActionResponse) Descriptor() ([]byte, []int) {
-	return file_api_v1_message_service_proto_rawDescGZIP(), []int{21}
+	return file_api_v1_message_service_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *SubmitCardActionResponse) GetActionId() string {
@@ -1299,7 +1504,7 @@ type PushStreamDeltaRequest struct {
 
 func (x *PushStreamDeltaRequest) Reset() {
 	*x = PushStreamDeltaRequest{}
-	mi := &file_api_v1_message_service_proto_msgTypes[22]
+	mi := &file_api_v1_message_service_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1311,7 +1516,7 @@ func (x *PushStreamDeltaRequest) String() string {
 func (*PushStreamDeltaRequest) ProtoMessage() {}
 
 func (x *PushStreamDeltaRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_v1_message_service_proto_msgTypes[22]
+	mi := &file_api_v1_message_service_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1324,7 +1529,7 @@ func (x *PushStreamDeltaRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PushStreamDeltaRequest.ProtoReflect.Descriptor instead.
 func (*PushStreamDeltaRequest) Descriptor() ([]byte, []int) {
-	return file_api_v1_message_service_proto_rawDescGZIP(), []int{22}
+	return file_api_v1_message_service_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *PushStreamDeltaRequest) GetConversationId() int64 {
@@ -1364,7 +1569,7 @@ type PushStreamDeltaResponse struct {
 
 func (x *PushStreamDeltaResponse) Reset() {
 	*x = PushStreamDeltaResponse{}
-	mi := &file_api_v1_message_service_proto_msgTypes[23]
+	mi := &file_api_v1_message_service_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1376,7 +1581,7 @@ func (x *PushStreamDeltaResponse) String() string {
 func (*PushStreamDeltaResponse) ProtoMessage() {}
 
 func (x *PushStreamDeltaResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_v1_message_service_proto_msgTypes[23]
+	mi := &file_api_v1_message_service_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1389,7 +1594,7 @@ func (x *PushStreamDeltaResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PushStreamDeltaResponse.ProtoReflect.Descriptor instead.
 func (*PushStreamDeltaResponse) Descriptor() ([]byte, []int) {
-	return file_api_v1_message_service_proto_rawDescGZIP(), []int{23}
+	return file_api_v1_message_service_proto_rawDescGZIP(), []int{25}
 }
 
 // EndStreamRequest finalizes a streaming message.
@@ -1409,7 +1614,7 @@ type EndStreamRequest struct {
 
 func (x *EndStreamRequest) Reset() {
 	*x = EndStreamRequest{}
-	mi := &file_api_v1_message_service_proto_msgTypes[24]
+	mi := &file_api_v1_message_service_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1421,7 +1626,7 @@ func (x *EndStreamRequest) String() string {
 func (*EndStreamRequest) ProtoMessage() {}
 
 func (x *EndStreamRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_v1_message_service_proto_msgTypes[24]
+	mi := &file_api_v1_message_service_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1434,7 +1639,7 @@ func (x *EndStreamRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EndStreamRequest.ProtoReflect.Descriptor instead.
 func (*EndStreamRequest) Descriptor() ([]byte, []int) {
-	return file_api_v1_message_service_proto_rawDescGZIP(), []int{24}
+	return file_api_v1_message_service_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *EndStreamRequest) GetConversationId() int64 {
@@ -1474,7 +1679,7 @@ type EndStreamResponse struct {
 
 func (x *EndStreamResponse) Reset() {
 	*x = EndStreamResponse{}
-	mi := &file_api_v1_message_service_proto_msgTypes[25]
+	mi := &file_api_v1_message_service_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1486,7 +1691,7 @@ func (x *EndStreamResponse) String() string {
 func (*EndStreamResponse) ProtoMessage() {}
 
 func (x *EndStreamResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_v1_message_service_proto_msgTypes[25]
+	mi := &file_api_v1_message_service_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1499,7 +1704,7 @@ func (x *EndStreamResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EndStreamResponse.ProtoReflect.Descriptor instead.
 func (*EndStreamResponse) Descriptor() ([]byte, []int) {
-	return file_api_v1_message_service_proto_rawDescGZIP(), []int{25}
+	return file_api_v1_message_service_proto_rawDescGZIP(), []int{27}
 }
 
 // ErrorStreamRequest terminates a streaming message with an error.
@@ -1517,7 +1722,7 @@ type ErrorStreamRequest struct {
 
 func (x *ErrorStreamRequest) Reset() {
 	*x = ErrorStreamRequest{}
-	mi := &file_api_v1_message_service_proto_msgTypes[26]
+	mi := &file_api_v1_message_service_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1529,7 +1734,7 @@ func (x *ErrorStreamRequest) String() string {
 func (*ErrorStreamRequest) ProtoMessage() {}
 
 func (x *ErrorStreamRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_v1_message_service_proto_msgTypes[26]
+	mi := &file_api_v1_message_service_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1542,7 +1747,7 @@ func (x *ErrorStreamRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ErrorStreamRequest.ProtoReflect.Descriptor instead.
 func (*ErrorStreamRequest) Descriptor() ([]byte, []int) {
-	return file_api_v1_message_service_proto_rawDescGZIP(), []int{26}
+	return file_api_v1_message_service_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ErrorStreamRequest) GetConversationId() int64 {
@@ -1575,7 +1780,7 @@ type ErrorStreamResponse struct {
 
 func (x *ErrorStreamResponse) Reset() {
 	*x = ErrorStreamResponse{}
-	mi := &file_api_v1_message_service_proto_msgTypes[27]
+	mi := &file_api_v1_message_service_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1587,7 +1792,7 @@ func (x *ErrorStreamResponse) String() string {
 func (*ErrorStreamResponse) ProtoMessage() {}
 
 func (x *ErrorStreamResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_v1_message_service_proto_msgTypes[27]
+	mi := &file_api_v1_message_service_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1600,7 +1805,7 @@ func (x *ErrorStreamResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ErrorStreamResponse.ProtoReflect.Descriptor instead.
 func (*ErrorStreamResponse) Descriptor() ([]byte, []int) {
-	return file_api_v1_message_service_proto_rawDescGZIP(), []int{27}
+	return file_api_v1_message_service_proto_rawDescGZIP(), []int{29}
 }
 
 // AnswerCardActionRequest responds to a card action submission.
@@ -1622,7 +1827,7 @@ type AnswerCardActionRequest struct {
 
 func (x *AnswerCardActionRequest) Reset() {
 	*x = AnswerCardActionRequest{}
-	mi := &file_api_v1_message_service_proto_msgTypes[28]
+	mi := &file_api_v1_message_service_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1634,7 +1839,7 @@ func (x *AnswerCardActionRequest) String() string {
 func (*AnswerCardActionRequest) ProtoMessage() {}
 
 func (x *AnswerCardActionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_v1_message_service_proto_msgTypes[28]
+	mi := &file_api_v1_message_service_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1647,7 +1852,7 @@ func (x *AnswerCardActionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerCardActionRequest.ProtoReflect.Descriptor instead.
 func (*AnswerCardActionRequest) Descriptor() ([]byte, []int) {
-	return file_api_v1_message_service_proto_rawDescGZIP(), []int{28}
+	return file_api_v1_message_service_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *AnswerCardActionRequest) GetConversationId() int64 {
@@ -1694,7 +1899,7 @@ type AnswerCardActionResponse struct {
 
 func (x *AnswerCardActionResponse) Reset() {
 	*x = AnswerCardActionResponse{}
-	mi := &file_api_v1_message_service_proto_msgTypes[29]
+	mi := &file_api_v1_message_service_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1706,7 +1911,7 @@ func (x *AnswerCardActionResponse) String() string {
 func (*AnswerCardActionResponse) ProtoMessage() {}
 
 func (x *AnswerCardActionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_v1_message_service_proto_msgTypes[29]
+	mi := &file_api_v1_message_service_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1719,7 +1924,7 @@ func (x *AnswerCardActionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerCardActionResponse.ProtoReflect.Descriptor instead.
 func (*AnswerCardActionResponse) Descriptor() ([]byte, []int) {
-	return file_api_v1_message_service_proto_rawDescGZIP(), []int{29}
+	return file_api_v1_message_service_proto_rawDescGZIP(), []int{31}
 }
 
 var File_api_v1_message_service_proto protoreflect.FileDescriptor
@@ -1752,18 +1957,20 @@ const file_api_v1_message_service_proto_rawDesc = "" +
 	"\x05users\x18\x01 \x03(\v2\x13.shared.v1.UserInfoR\x05users\x12 \n" +
 	"\fnext_user_id\x18\x02 \x01(\x05R\n" +
 	"nextUserId\x12\x19\n" +
-	"\bhas_more\x18\x03 \x01(\bR\ahasMore\"\xfb\x01\n" +
+	"\bhas_more\x18\x03 \x01(\bR\ahasMore\"\x84\x02\n" +
 	"\x12SendMessageRequest\x123\n" +
 	"\x11client_message_id\x18\x01 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\x0fclientMessageId\x120\n" +
 	"\x0fconversation_id\x18\x02 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\x0econversationId\x122\n" +
-	"\x04body\x18\x03 \x01(\v2\x16.shared.v1.MessageBodyB\x06\xbaH\x03\xc8\x01\x01R\x04body\x122\n" +
-	"\x13reply_to_message_id\x18\x04 \x01(\x03H\x00R\x10replyToMessageId\x88\x01\x01B\x16\n" +
-	"\x14_reply_to_message_id\"S\n" +
+	"\x04body\x18\x03 \x01(\v2\x16.shared.v1.MessageBodyB\x06\xbaH\x03\xc8\x01\x01R\x04body\x12;\n" +
+	"\x13reply_to_message_id\x18\x04 \x01(\x03B\a\xbaH\x04\"\x02 \x00H\x00R\x10replyToMessageId\x88\x01\x01B\x16\n" +
+	"\x14_reply_to_message_id\"\x91\x01\n" +
 	"\x13SendMessageResponse\x12\x1d\n" +
 	"\n" +
 	"message_id\x18\x01 \x01(\x03R\tmessageId\x12\x1d\n" +
 	"\n" +
-	"created_at\x18\x02 \x01(\x03R\tcreatedAt\"\xa9\x01\n" +
+	"created_at\x18\x02 \x01(\x03R\tcreatedAt\x12)\n" +
+	"\x0ethread_root_id\x18\x03 \x01(\x03H\x00R\fthreadRootId\x88\x01\x01B\x11\n" +
+	"\x0f_thread_root_id\"\xa9\x01\n" +
 	"\x12EditMessageRequest\x120\n" +
 	"\x0fconversation_id\x18\x01 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\x0econversationId\x12&\n" +
 	"\n" +
@@ -1792,19 +1999,33 @@ const file_api_v1_message_service_proto_rawDesc = "" +
 	"\n" +
 	"message_id\x18\x02 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\tmessageId\"J\n" +
 	"\x12GetMessageResponse\x124\n" +
-	"\amessage\x18\x01 \x01(\v2\x1a.shared.v1.MessageEnvelopeR\amessage\"\xf9\x01\n" +
+	"\amessage\x18\x01 \x01(\v2\x1a.shared.v1.MessageEnvelopeR\amessage\"\x8f\x03\n" +
 	"\x18GetMessageHistoryRequest\x120\n" +
-	"\x0fconversation_id\x18\x01 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\x0econversationId\x12/\n" +
-	"\x11before_message_id\x18\x02 \x01(\x03H\x00R\x0fbeforeMessageId\x88\x01\x01\x12-\n" +
-	"\x10after_message_id\x18\x03 \x01(\x03H\x01R\x0eafterMessageId\x88\x01\x01\x12 \n" +
+	"\x0fconversation_id\x18\x01 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\x0econversationId\x128\n" +
+	"\x11before_message_id\x18\x02 \x01(\x03B\a\xbaH\x04\"\x02 \x00H\x00R\x0fbeforeMessageId\x88\x01\x01\x126\n" +
+	"\x10after_message_id\x18\x03 \x01(\x03B\a\xbaH\x04\"\x02(\x00H\x01R\x0eafterMessageId\x88\x01\x01\x12 \n" +
 	"\x05limit\x18\x04 \x01(\x05B\n" +
-	"\xbaH\a\x1a\x05\x18\xc8\x01(\x00R\x05limitB\x14\n" +
+	"\xbaH\a\x1a\x05\x18\xc8\x01(\x00R\x05limit:\x81\x01\xbaH~\x1a|\n" +
+	"\x18history.single_direction\x12\"specify at most one history cursor\x1a<!(has(this.before_message_id) && has(this.after_message_id))B\x14\n" +
 	"\x12_before_message_idB\x13\n" +
 	"\x11_after_message_id\"\xa8\x01\n" +
 	"\x19GetMessageHistoryResponse\x126\n" +
 	"\bmessages\x18\x01 \x03(\v2\x1a.shared.v1.MessageEnvelopeR\bmessages\x12\x19\n" +
 	"\bhas_more\x18\x02 \x01(\bR\ahasMore\x128\n" +
-	"\rrelated_users\x18\x03 \x03(\v2\x13.shared.v1.UserInfoR\frelatedUsers\"\xbe\x01\n" +
+	"\rrelated_users\x18\x03 \x03(\v2\x13.shared.v1.UserInfoR\frelatedUsers\"\x92\x02\n" +
+	"\x17GetThreadHistoryRequest\x120\n" +
+	"\x0fconversation_id\x18\x01 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\x0econversationId\x12-\n" +
+	"\x0ethread_root_id\x18\x02 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\fthreadRootId\x125\n" +
+	"\x11before_message_id\x18\x03 \x01(\x03B\a\xbaH\x04\"\x02 \x00H\x00R\x0fbeforeMessageId\x123\n" +
+	"\x10after_message_id\x18\x04 \x01(\x03B\a\xbaH\x04\"\x02(\x00H\x00R\x0eafterMessageId\x12 \n" +
+	"\x05limit\x18\x05 \x01(\x05B\n" +
+	"\xbaH\a\x1a\x05\x18\xc8\x01(\x00R\x05limitB\b\n" +
+	"\x06cursor\"\xd5\x01\n" +
+	"\x18GetThreadHistoryResponse\x12.\n" +
+	"\x04root\x18\x01 \x01(\v2\x1a.shared.v1.MessageEnvelopeR\x04root\x124\n" +
+	"\areplies\x18\x02 \x03(\v2\x1a.shared.v1.MessageEnvelopeR\areplies\x12\x19\n" +
+	"\bhas_more\x18\x03 \x01(\bR\ahasMore\x128\n" +
+	"\rrelated_users\x18\x04 \x03(\v2\x13.shared.v1.UserInfoR\frelatedUsers\"\xbe\x01\n" +
 	"\x17SubmitCardActionRequest\x120\n" +
 	"\x0fconversation_id\x18\x01 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\x0econversationId\x12&\n" +
 	"\n" +
@@ -1845,7 +2066,8 @@ const file_api_v1_message_service_proto_rawDesc = "" +
 	"\n" +
 	"show_alert\x18\x05 \x01(\bR\tshowAlertB\a\n" +
 	"\x05_text\"\x1a\n" +
-	"\x18AnswerCardActionResponse2\xf3\t\n" +
+	"\x18AnswerCardActionResponse2\xca\n" +
+	"\n" +
 	"\x0eMessageService\x12[\n" +
 	"\x12SetMessageReaction\x12!.api.v1.SetMessageReactionRequest\x1a\".api.v1.SetMessageReactionResponse\x12d\n" +
 	"\x15RemoveMessageReaction\x12$.api.v1.RemoveMessageReactionRequest\x1a%.api.v1.RemoveMessageReactionResponse\x12^\n" +
@@ -1858,6 +2080,7 @@ const file_api_v1_message_service_proto_rawDesc = "" +
 	"\n" +
 	"GetMessage\x12\x19.api.v1.GetMessageRequest\x1a\x1a.api.v1.GetMessageResponse\x12X\n" +
 	"\x11GetMessageHistory\x12 .api.v1.GetMessageHistoryRequest\x1a!.api.v1.GetMessageHistoryResponse\x12U\n" +
+	"\x10GetThreadHistory\x12\x1f.api.v1.GetThreadHistoryRequest\x1a .api.v1.GetThreadHistoryResponse\x12U\n" +
 	"\x10SubmitCardAction\x12\x1f.api.v1.SubmitCardActionRequest\x1a .api.v1.SubmitCardActionResponse\x12X\n" +
 	"\x0fPushStreamDelta\x12\x1e.api.v1.PushStreamDeltaRequest\x1a\x1f.api.v1.PushStreamDeltaResponse\"\x04\x98\xb5\x18\x01\x12F\n" +
 	"\tEndStream\x12\x18.api.v1.EndStreamRequest\x1a\x19.api.v1.EndStreamResponse\"\x04\x98\xb5\x18\x01\x12L\n" +
@@ -1878,7 +2101,7 @@ func file_api_v1_message_service_proto_rawDescGZIP() []byte {
 	return file_api_v1_message_service_proto_rawDescData
 }
 
-var file_api_v1_message_service_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
+var file_api_v1_message_service_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
 var file_api_v1_message_service_proto_goTypes = []any{
 	(*SetMessageReactionRequest)(nil),     // 0: api.v1.SetMessageReactionRequest
 	(*SetMessageReactionResponse)(nil),    // 1: api.v1.SetMessageReactionResponse
@@ -1900,67 +2123,74 @@ var file_api_v1_message_service_proto_goTypes = []any{
 	(*GetMessageResponse)(nil),            // 17: api.v1.GetMessageResponse
 	(*GetMessageHistoryRequest)(nil),      // 18: api.v1.GetMessageHistoryRequest
 	(*GetMessageHistoryResponse)(nil),     // 19: api.v1.GetMessageHistoryResponse
-	(*SubmitCardActionRequest)(nil),       // 20: api.v1.SubmitCardActionRequest
-	(*SubmitCardActionResponse)(nil),      // 21: api.v1.SubmitCardActionResponse
-	(*PushStreamDeltaRequest)(nil),        // 22: api.v1.PushStreamDeltaRequest
-	(*PushStreamDeltaResponse)(nil),       // 23: api.v1.PushStreamDeltaResponse
-	(*EndStreamRequest)(nil),              // 24: api.v1.EndStreamRequest
-	(*EndStreamResponse)(nil),             // 25: api.v1.EndStreamResponse
-	(*ErrorStreamRequest)(nil),            // 26: api.v1.ErrorStreamRequest
-	(*ErrorStreamResponse)(nil),           // 27: api.v1.ErrorStreamResponse
-	(*AnswerCardActionRequest)(nil),       // 28: api.v1.AnswerCardActionRequest
-	(*AnswerCardActionResponse)(nil),      // 29: api.v1.AnswerCardActionResponse
-	(*v1.MessageReactionView)(nil),        // 30: shared.v1.MessageReactionView
-	(*v1.UserInfo)(nil),                   // 31: shared.v1.UserInfo
-	(*v1.MessageBody)(nil),                // 32: shared.v1.MessageBody
-	(*v1.MessageEnvelope)(nil),            // 33: shared.v1.MessageEnvelope
-	(*v1.MessageEntity)(nil),              // 34: shared.v1.MessageEntity
+	(*GetThreadHistoryRequest)(nil),       // 20: api.v1.GetThreadHistoryRequest
+	(*GetThreadHistoryResponse)(nil),      // 21: api.v1.GetThreadHistoryResponse
+	(*SubmitCardActionRequest)(nil),       // 22: api.v1.SubmitCardActionRequest
+	(*SubmitCardActionResponse)(nil),      // 23: api.v1.SubmitCardActionResponse
+	(*PushStreamDeltaRequest)(nil),        // 24: api.v1.PushStreamDeltaRequest
+	(*PushStreamDeltaResponse)(nil),       // 25: api.v1.PushStreamDeltaResponse
+	(*EndStreamRequest)(nil),              // 26: api.v1.EndStreamRequest
+	(*EndStreamResponse)(nil),             // 27: api.v1.EndStreamResponse
+	(*ErrorStreamRequest)(nil),            // 28: api.v1.ErrorStreamRequest
+	(*ErrorStreamResponse)(nil),           // 29: api.v1.ErrorStreamResponse
+	(*AnswerCardActionRequest)(nil),       // 30: api.v1.AnswerCardActionRequest
+	(*AnswerCardActionResponse)(nil),      // 31: api.v1.AnswerCardActionResponse
+	(*v1.MessageReactionView)(nil),        // 32: shared.v1.MessageReactionView
+	(*v1.UserInfo)(nil),                   // 33: shared.v1.UserInfo
+	(*v1.MessageBody)(nil),                // 34: shared.v1.MessageBody
+	(*v1.MessageEnvelope)(nil),            // 35: shared.v1.MessageEnvelope
+	(*v1.MessageEntity)(nil),              // 36: shared.v1.MessageEntity
 }
 var file_api_v1_message_service_proto_depIdxs = []int32{
-	30, // 0: api.v1.SetMessageReactionResponse.reactions:type_name -> shared.v1.MessageReactionView
-	30, // 1: api.v1.RemoveMessageReactionResponse.reactions:type_name -> shared.v1.MessageReactionView
-	31, // 2: api.v1.ListMessageReactorsResponse.users:type_name -> shared.v1.UserInfo
-	32, // 3: api.v1.SendMessageRequest.body:type_name -> shared.v1.MessageBody
-	32, // 4: api.v1.EditMessageRequest.new_body:type_name -> shared.v1.MessageBody
-	33, // 5: api.v1.GetMessageResponse.message:type_name -> shared.v1.MessageEnvelope
-	33, // 6: api.v1.GetMessageHistoryResponse.messages:type_name -> shared.v1.MessageEnvelope
-	31, // 7: api.v1.GetMessageHistoryResponse.related_users:type_name -> shared.v1.UserInfo
-	34, // 8: api.v1.EndStreamRequest.entities:type_name -> shared.v1.MessageEntity
-	0,  // 9: api.v1.MessageService.SetMessageReaction:input_type -> api.v1.SetMessageReactionRequest
-	2,  // 10: api.v1.MessageService.RemoveMessageReaction:input_type -> api.v1.RemoveMessageReactionRequest
-	4,  // 11: api.v1.MessageService.ListMessageReactors:input_type -> api.v1.ListMessageReactorsRequest
-	6,  // 12: api.v1.MessageService.SendMessage:input_type -> api.v1.SendMessageRequest
-	8,  // 13: api.v1.MessageService.EditMessage:input_type -> api.v1.EditMessageRequest
-	10, // 14: api.v1.MessageService.DeleteMessages:input_type -> api.v1.DeleteMessagesRequest
-	12, // 15: api.v1.MessageService.DeleteHistory:input_type -> api.v1.DeleteHistoryRequest
-	14, // 16: api.v1.MessageService.RecallMessage:input_type -> api.v1.RecallMessageRequest
-	16, // 17: api.v1.MessageService.GetMessage:input_type -> api.v1.GetMessageRequest
-	18, // 18: api.v1.MessageService.GetMessageHistory:input_type -> api.v1.GetMessageHistoryRequest
-	20, // 19: api.v1.MessageService.SubmitCardAction:input_type -> api.v1.SubmitCardActionRequest
-	22, // 20: api.v1.MessageService.PushStreamDelta:input_type -> api.v1.PushStreamDeltaRequest
-	24, // 21: api.v1.MessageService.EndStream:input_type -> api.v1.EndStreamRequest
-	26, // 22: api.v1.MessageService.ErrorStream:input_type -> api.v1.ErrorStreamRequest
-	28, // 23: api.v1.MessageService.AnswerCardAction:input_type -> api.v1.AnswerCardActionRequest
-	1,  // 24: api.v1.MessageService.SetMessageReaction:output_type -> api.v1.SetMessageReactionResponse
-	3,  // 25: api.v1.MessageService.RemoveMessageReaction:output_type -> api.v1.RemoveMessageReactionResponse
-	5,  // 26: api.v1.MessageService.ListMessageReactors:output_type -> api.v1.ListMessageReactorsResponse
-	7,  // 27: api.v1.MessageService.SendMessage:output_type -> api.v1.SendMessageResponse
-	9,  // 28: api.v1.MessageService.EditMessage:output_type -> api.v1.EditMessageResponse
-	11, // 29: api.v1.MessageService.DeleteMessages:output_type -> api.v1.DeleteMessagesResponse
-	13, // 30: api.v1.MessageService.DeleteHistory:output_type -> api.v1.DeleteHistoryResponse
-	15, // 31: api.v1.MessageService.RecallMessage:output_type -> api.v1.RecallMessageResponse
-	17, // 32: api.v1.MessageService.GetMessage:output_type -> api.v1.GetMessageResponse
-	19, // 33: api.v1.MessageService.GetMessageHistory:output_type -> api.v1.GetMessageHistoryResponse
-	21, // 34: api.v1.MessageService.SubmitCardAction:output_type -> api.v1.SubmitCardActionResponse
-	23, // 35: api.v1.MessageService.PushStreamDelta:output_type -> api.v1.PushStreamDeltaResponse
-	25, // 36: api.v1.MessageService.EndStream:output_type -> api.v1.EndStreamResponse
-	27, // 37: api.v1.MessageService.ErrorStream:output_type -> api.v1.ErrorStreamResponse
-	29, // 38: api.v1.MessageService.AnswerCardAction:output_type -> api.v1.AnswerCardActionResponse
-	24, // [24:39] is the sub-list for method output_type
-	9,  // [9:24] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	32, // 0: api.v1.SetMessageReactionResponse.reactions:type_name -> shared.v1.MessageReactionView
+	32, // 1: api.v1.RemoveMessageReactionResponse.reactions:type_name -> shared.v1.MessageReactionView
+	33, // 2: api.v1.ListMessageReactorsResponse.users:type_name -> shared.v1.UserInfo
+	34, // 3: api.v1.SendMessageRequest.body:type_name -> shared.v1.MessageBody
+	34, // 4: api.v1.EditMessageRequest.new_body:type_name -> shared.v1.MessageBody
+	35, // 5: api.v1.GetMessageResponse.message:type_name -> shared.v1.MessageEnvelope
+	35, // 6: api.v1.GetMessageHistoryResponse.messages:type_name -> shared.v1.MessageEnvelope
+	33, // 7: api.v1.GetMessageHistoryResponse.related_users:type_name -> shared.v1.UserInfo
+	35, // 8: api.v1.GetThreadHistoryResponse.root:type_name -> shared.v1.MessageEnvelope
+	35, // 9: api.v1.GetThreadHistoryResponse.replies:type_name -> shared.v1.MessageEnvelope
+	33, // 10: api.v1.GetThreadHistoryResponse.related_users:type_name -> shared.v1.UserInfo
+	36, // 11: api.v1.EndStreamRequest.entities:type_name -> shared.v1.MessageEntity
+	0,  // 12: api.v1.MessageService.SetMessageReaction:input_type -> api.v1.SetMessageReactionRequest
+	2,  // 13: api.v1.MessageService.RemoveMessageReaction:input_type -> api.v1.RemoveMessageReactionRequest
+	4,  // 14: api.v1.MessageService.ListMessageReactors:input_type -> api.v1.ListMessageReactorsRequest
+	6,  // 15: api.v1.MessageService.SendMessage:input_type -> api.v1.SendMessageRequest
+	8,  // 16: api.v1.MessageService.EditMessage:input_type -> api.v1.EditMessageRequest
+	10, // 17: api.v1.MessageService.DeleteMessages:input_type -> api.v1.DeleteMessagesRequest
+	12, // 18: api.v1.MessageService.DeleteHistory:input_type -> api.v1.DeleteHistoryRequest
+	14, // 19: api.v1.MessageService.RecallMessage:input_type -> api.v1.RecallMessageRequest
+	16, // 20: api.v1.MessageService.GetMessage:input_type -> api.v1.GetMessageRequest
+	18, // 21: api.v1.MessageService.GetMessageHistory:input_type -> api.v1.GetMessageHistoryRequest
+	20, // 22: api.v1.MessageService.GetThreadHistory:input_type -> api.v1.GetThreadHistoryRequest
+	22, // 23: api.v1.MessageService.SubmitCardAction:input_type -> api.v1.SubmitCardActionRequest
+	24, // 24: api.v1.MessageService.PushStreamDelta:input_type -> api.v1.PushStreamDeltaRequest
+	26, // 25: api.v1.MessageService.EndStream:input_type -> api.v1.EndStreamRequest
+	28, // 26: api.v1.MessageService.ErrorStream:input_type -> api.v1.ErrorStreamRequest
+	30, // 27: api.v1.MessageService.AnswerCardAction:input_type -> api.v1.AnswerCardActionRequest
+	1,  // 28: api.v1.MessageService.SetMessageReaction:output_type -> api.v1.SetMessageReactionResponse
+	3,  // 29: api.v1.MessageService.RemoveMessageReaction:output_type -> api.v1.RemoveMessageReactionResponse
+	5,  // 30: api.v1.MessageService.ListMessageReactors:output_type -> api.v1.ListMessageReactorsResponse
+	7,  // 31: api.v1.MessageService.SendMessage:output_type -> api.v1.SendMessageResponse
+	9,  // 32: api.v1.MessageService.EditMessage:output_type -> api.v1.EditMessageResponse
+	11, // 33: api.v1.MessageService.DeleteMessages:output_type -> api.v1.DeleteMessagesResponse
+	13, // 34: api.v1.MessageService.DeleteHistory:output_type -> api.v1.DeleteHistoryResponse
+	15, // 35: api.v1.MessageService.RecallMessage:output_type -> api.v1.RecallMessageResponse
+	17, // 36: api.v1.MessageService.GetMessage:output_type -> api.v1.GetMessageResponse
+	19, // 37: api.v1.MessageService.GetMessageHistory:output_type -> api.v1.GetMessageHistoryResponse
+	21, // 38: api.v1.MessageService.GetThreadHistory:output_type -> api.v1.GetThreadHistoryResponse
+	23, // 39: api.v1.MessageService.SubmitCardAction:output_type -> api.v1.SubmitCardActionResponse
+	25, // 40: api.v1.MessageService.PushStreamDelta:output_type -> api.v1.PushStreamDeltaResponse
+	27, // 41: api.v1.MessageService.EndStream:output_type -> api.v1.EndStreamResponse
+	29, // 42: api.v1.MessageService.ErrorStream:output_type -> api.v1.ErrorStreamResponse
+	31, // 43: api.v1.MessageService.AnswerCardAction:output_type -> api.v1.AnswerCardActionResponse
+	28, // [28:44] is the sub-list for method output_type
+	12, // [12:28] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_api_v1_message_service_proto_init() }
@@ -1969,15 +2199,20 @@ func file_api_v1_message_service_proto_init() {
 		return
 	}
 	file_api_v1_message_service_proto_msgTypes[6].OneofWrappers = []any{}
+	file_api_v1_message_service_proto_msgTypes[7].OneofWrappers = []any{}
 	file_api_v1_message_service_proto_msgTypes[18].OneofWrappers = []any{}
-	file_api_v1_message_service_proto_msgTypes[28].OneofWrappers = []any{}
+	file_api_v1_message_service_proto_msgTypes[20].OneofWrappers = []any{
+		(*GetThreadHistoryRequest_BeforeMessageId)(nil),
+		(*GetThreadHistoryRequest_AfterMessageId)(nil),
+	}
+	file_api_v1_message_service_proto_msgTypes[30].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_v1_message_service_proto_rawDesc), len(file_api_v1_message_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   30,
+			NumMessages:   32,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -63,6 +63,9 @@ const (
 	// MessageServiceGetMessageHistoryProcedure is the fully-qualified name of the MessageService's
 	// GetMessageHistory RPC.
 	MessageServiceGetMessageHistoryProcedure = "/api.v1.MessageService/GetMessageHistory"
+	// MessageServiceGetThreadHistoryProcedure is the fully-qualified name of the MessageService's
+	// GetThreadHistory RPC.
+	MessageServiceGetThreadHistoryProcedure = "/api.v1.MessageService/GetThreadHistory"
 	// MessageServiceSubmitCardActionProcedure is the fully-qualified name of the MessageService's
 	// SubmitCardAction RPC.
 	MessageServiceSubmitCardActionProcedure = "/api.v1.MessageService/SubmitCardAction"
@@ -193,6 +196,15 @@ type MessageServiceClient interface {
 	//   - NOT_FOUND: Conversation does not exist.
 	//   - PERMISSION_DENIED: User is not a member of the conversation.
 	GetMessageHistory(context.Context, *connect.Request[v1.GetMessageHistoryRequest]) (*connect.Response[v1.GetMessageHistoryResponse], error)
+	// GetThreadHistory reads one discussion within an accessible conversation.
+	// Replies also appear in GetMessageHistory with the same IDs and order.
+	// Neither history query changes read state. Apply the same membership,
+	// history visibility and per-user deletion rules as for message history.
+	// Return NOT_FOUND when neither the root nor any reply is visible, or
+	// when a reply ID is supplied as the root. A page beyond the last reply
+	// is empty, not NOT_FOUND. Check membership before checking existence.
+	// A hidden root does not hide otherwise visible replies.
+	GetThreadHistory(context.Context, *connect.Request[v1.GetThreadHistoryRequest]) (*connect.Response[v1.GetThreadHistoryResponse], error)
 	// SubmitCardAction reports an Adaptive Card Action.Submit to the
 	// server. The server forwards the action data to the agent that sent
 	// the card message.
@@ -311,6 +323,12 @@ func NewMessageServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(messageServiceMethods.ByName("GetMessageHistory")),
 			connect.WithClientOptions(opts...),
 		),
+		getThreadHistory: connect.NewClient[v1.GetThreadHistoryRequest, v1.GetThreadHistoryResponse](
+			httpClient,
+			baseURL+MessageServiceGetThreadHistoryProcedure,
+			connect.WithSchema(messageServiceMethods.ByName("GetThreadHistory")),
+			connect.WithClientOptions(opts...),
+		),
 		submitCardAction: connect.NewClient[v1.SubmitCardActionRequest, v1.SubmitCardActionResponse](
 			httpClient,
 			baseURL+MessageServiceSubmitCardActionProcedure,
@@ -356,6 +374,7 @@ type messageServiceClient struct {
 	recallMessage         *connect.Client[v1.RecallMessageRequest, v1.RecallMessageResponse]
 	getMessage            *connect.Client[v1.GetMessageRequest, v1.GetMessageResponse]
 	getMessageHistory     *connect.Client[v1.GetMessageHistoryRequest, v1.GetMessageHistoryResponse]
+	getThreadHistory      *connect.Client[v1.GetThreadHistoryRequest, v1.GetThreadHistoryResponse]
 	submitCardAction      *connect.Client[v1.SubmitCardActionRequest, v1.SubmitCardActionResponse]
 	pushStreamDelta       *connect.Client[v1.PushStreamDeltaRequest, v1.PushStreamDeltaResponse]
 	endStream             *connect.Client[v1.EndStreamRequest, v1.EndStreamResponse]
@@ -411,6 +430,11 @@ func (c *messageServiceClient) GetMessage(ctx context.Context, req *connect.Requ
 // GetMessageHistory calls api.v1.MessageService.GetMessageHistory.
 func (c *messageServiceClient) GetMessageHistory(ctx context.Context, req *connect.Request[v1.GetMessageHistoryRequest]) (*connect.Response[v1.GetMessageHistoryResponse], error) {
 	return c.getMessageHistory.CallUnary(ctx, req)
+}
+
+// GetThreadHistory calls api.v1.MessageService.GetThreadHistory.
+func (c *messageServiceClient) GetThreadHistory(ctx context.Context, req *connect.Request[v1.GetThreadHistoryRequest]) (*connect.Response[v1.GetThreadHistoryResponse], error) {
+	return c.getThreadHistory.CallUnary(ctx, req)
 }
 
 // SubmitCardAction calls api.v1.MessageService.SubmitCardAction.
@@ -551,6 +575,15 @@ type MessageServiceHandler interface {
 	//   - NOT_FOUND: Conversation does not exist.
 	//   - PERMISSION_DENIED: User is not a member of the conversation.
 	GetMessageHistory(context.Context, *connect.Request[v1.GetMessageHistoryRequest]) (*connect.Response[v1.GetMessageHistoryResponse], error)
+	// GetThreadHistory reads one discussion within an accessible conversation.
+	// Replies also appear in GetMessageHistory with the same IDs and order.
+	// Neither history query changes read state. Apply the same membership,
+	// history visibility and per-user deletion rules as for message history.
+	// Return NOT_FOUND when neither the root nor any reply is visible, or
+	// when a reply ID is supplied as the root. A page beyond the last reply
+	// is empty, not NOT_FOUND. Check membership before checking existence.
+	// A hidden root does not hide otherwise visible replies.
+	GetThreadHistory(context.Context, *connect.Request[v1.GetThreadHistoryRequest]) (*connect.Response[v1.GetThreadHistoryResponse], error)
 	// SubmitCardAction reports an Adaptive Card Action.Submit to the
 	// server. The server forwards the action data to the agent that sent
 	// the card message.
@@ -665,6 +698,12 @@ func NewMessageServiceHandler(svc MessageServiceHandler, opts ...connect.Handler
 		connect.WithSchema(messageServiceMethods.ByName("GetMessageHistory")),
 		connect.WithHandlerOptions(opts...),
 	)
+	messageServiceGetThreadHistoryHandler := connect.NewUnaryHandler(
+		MessageServiceGetThreadHistoryProcedure,
+		svc.GetThreadHistory,
+		connect.WithSchema(messageServiceMethods.ByName("GetThreadHistory")),
+		connect.WithHandlerOptions(opts...),
+	)
 	messageServiceSubmitCardActionHandler := connect.NewUnaryHandler(
 		MessageServiceSubmitCardActionProcedure,
 		svc.SubmitCardAction,
@@ -717,6 +756,8 @@ func NewMessageServiceHandler(svc MessageServiceHandler, opts ...connect.Handler
 			messageServiceGetMessageHandler.ServeHTTP(w, r)
 		case MessageServiceGetMessageHistoryProcedure:
 			messageServiceGetMessageHistoryHandler.ServeHTTP(w, r)
+		case MessageServiceGetThreadHistoryProcedure:
+			messageServiceGetThreadHistoryHandler.ServeHTTP(w, r)
 		case MessageServiceSubmitCardActionProcedure:
 			messageServiceSubmitCardActionHandler.ServeHTTP(w, r)
 		case MessageServicePushStreamDeltaProcedure:
@@ -774,6 +815,10 @@ func (UnimplementedMessageServiceHandler) GetMessage(context.Context, *connect.R
 
 func (UnimplementedMessageServiceHandler) GetMessageHistory(context.Context, *connect.Request[v1.GetMessageHistoryRequest]) (*connect.Response[v1.GetMessageHistoryResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.MessageService.GetMessageHistory is not implemented"))
+}
+
+func (UnimplementedMessageServiceHandler) GetThreadHistory(context.Context, *connect.Request[v1.GetThreadHistoryRequest]) (*connect.Response[v1.GetThreadHistoryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.MessageService.GetThreadHistory is not implemented"))
 }
 
 func (UnimplementedMessageServiceHandler) SubmitCardAction(context.Context, *connect.Request[v1.SubmitCardActionRequest]) (*connect.Response[v1.SubmitCardActionResponse], error) {

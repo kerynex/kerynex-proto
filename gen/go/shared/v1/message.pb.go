@@ -1496,7 +1496,10 @@ func (x *StreamContent) GetErrorMessage() string {
 	return ""
 }
 
-// ReplyContext defines the context of a replied message.
+// ReplyContext identifies the immediate parent in this conversation.
+// Shared events carry only the target ID. On authenticated reads, resolve
+// the preview for this viewer. Omit preview and sender details for a hidden
+// or recalled target. A preview never grants access to the original.
 type ReplyContext struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Replied message ID.
@@ -1582,7 +1585,7 @@ type MessageEnvelope struct {
 	SenderId int32 `protobuf:"varint,3,opt,name=sender_id,json=senderId,proto3" json:"sender_id,omitempty"`
 	// Message body.
 	Body *MessageBody `protobuf:"bytes,4,opt,name=body,proto3" json:"body,omitempty"`
-	// Reply context (quoted message reference).
+	// The direct reply target, even when replying to another reply.
 	ReplyTo *ReplyContext `protobuf:"bytes,5,opt,name=reply_to,json=replyTo,proto3,oneof" json:"reply_to,omitempty"`
 	// Extensible metadata key-value pairs.
 	Metadata map[string]string `protobuf:"bytes,6,rep,name=metadata,proto3" json:"metadata,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
@@ -1597,7 +1600,12 @@ type MessageEnvelope struct {
 	// Zero for system-generated messages (greetings, group events).
 	ClientMessageId int64 `protobuf:"varint,10,opt,name=client_message_id,json=clientMessageId,proto3" json:"client_message_id,omitempty"`
 	// Personalized reactions, populated on authenticated message queries.
-	Reactions     *MessageReactionView `protobuf:"bytes,11,opt,name=reactions,proto3" json:"reactions,omitempty"`
+	Reactions *MessageReactionView `protobuf:"bytes,11,opt,name=reactions,proto3" json:"reactions,omitempty"`
+	// Present only on replies. Identifies the top-level message in this
+	// conversation, independent of the immediate parent in reply_to.
+	// The pair (conversation_id, thread_root_id) identifies the thread.
+	// Editing or recalling a message never changes this relationship.
+	ThreadRootId  *int64 `protobuf:"varint,12,opt,name=thread_root_id,json=threadRootId,proto3,oneof" json:"thread_root_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1707,6 +1715,13 @@ func (x *MessageEnvelope) GetReactions() *MessageReactionView {
 		return x.Reactions
 	}
 	return nil
+}
+
+func (x *MessageEnvelope) GetThreadRootId() int64 {
+	if x != nil && x.ThreadRootId != nil {
+		return *x.ThreadRootId
+	}
+	return 0
 }
 
 // RecalledContent replaces the original message body when a message is
@@ -1850,7 +1865,7 @@ const file_shared_v1_message_proto_rawDesc = "" +
 	"message_id\x18\x01 \x01(\x03R\tmessageId\x12\x1b\n" +
 	"\tsender_id\x18\x02 \x01(\x05R\bsenderId\x12'\n" +
 	"\x0fsender_nickname\x18\x03 \x01(\tR\x0esenderNickname\x12'\n" +
-	"\x0fcontent_preview\x18\x04 \x01(\tR\x0econtentPreview\"\xbf\x04\n" +
+	"\x0fcontent_preview\x18\x04 \x01(\tR\x0econtentPreview\"\xfd\x04\n" +
 	"\x0fMessageEnvelope\x12\x1d\n" +
 	"\n" +
 	"message_id\x18\x01 \x01(\x03R\tmessageId\x12'\n" +
@@ -1866,12 +1881,14 @@ const file_shared_v1_message_proto_rawDesc = "" +
 	"\x06edited\x18\t \x01(\bR\x06edited\x12*\n" +
 	"\x11client_message_id\x18\n" +
 	" \x01(\x03R\x0fclientMessageId\x12<\n" +
-	"\treactions\x18\v \x01(\v2\x1e.shared.v1.MessageReactionViewR\treactions\x1a;\n" +
+	"\treactions\x18\v \x01(\v2\x1e.shared.v1.MessageReactionViewR\treactions\x12)\n" +
+	"\x0ethread_root_id\x18\f \x01(\x03H\x02R\fthreadRootId\x88\x01\x01\x1a;\n" +
 	"\rMetadataEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\v\n" +
 	"\t_reply_toB\r\n" +
-	"\v_updated_at\"\x11\n" +
+	"\v_updated_atB\x11\n" +
+	"\x0f_thread_root_id\"\x11\n" +
 	"\x0fRecalledContent*\x9f\x02\n" +
 	"\vMessageType\x12\x1c\n" +
 	"\x18MESSAGE_TYPE_UNSPECIFIED\x10\x00\x12\x15\n" +
