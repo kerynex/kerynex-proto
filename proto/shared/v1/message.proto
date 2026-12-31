@@ -317,7 +317,9 @@ enum StreamPhase {
   STREAM_PHASE_ERROR = 4;
 }
 
-// ReplyContext defines the context of a replied message.
+// ReplyContext identifies the immediate parent in this conversation.
+// If the target is no longer visible, keep only its ID. Never expose
+// a stale preview or sender details for an inaccessible target.
 message ReplyContext {
   // Replied message ID.
   int64 message_id = 1;
@@ -346,7 +348,7 @@ message MessageEnvelope {
 
   // Message body.
   MessageBody body = 4;
-  // Reply context (quoted message reference).
+  // The direct reply target, even when replying to another reply.
   optional ReplyContext reply_to = 5;
   // Extensible metadata key-value pairs.
   map<string, string> metadata = 6;
@@ -366,6 +368,11 @@ message MessageEnvelope {
   int64 client_message_id = 10;
   // Personalized reactions, populated on authenticated message queries.
   MessageReactionView reactions = 11;
+  // Present only on replies. Identifies the top-level message in this
+  // conversation, independent of the immediate parent in reply_to.
+  // The pair (conversation_id, thread_root_id) identifies the thread.
+  // Editing or recalling a message never changes this relationship.
+  optional int64 thread_root_id = 12;
 }
 
 // RecalledContent replaces the original message body when a message is

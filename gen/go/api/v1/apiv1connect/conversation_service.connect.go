@@ -99,6 +99,10 @@ type ConversationServiceClient interface {
 	//     this event to keep conversation list state consistent.
 	UpdateConversationAction(context.Context, *connect.Request[v1.UpdateConversationActionRequest]) (*connect.Response[v1.UpdateConversationActionResponse], error)
 	// MarkAsRead updates the current user's read position in a conversation.
+	// On opening a conversation, remember the old position locally for
+	// scrolling and acknowledge the latest known message ID at entry, if any.
+	// Leaving before scrolling to the end does not undo this acknowledgement.
+	// Replies share the same position. A thread has no separate read receipt.
 	//
 	// Access control:
 	//   - Same as UpdateConversationAction: checks underlying relationship,
@@ -231,6 +235,10 @@ type ConversationServiceHandler interface {
 	//     this event to keep conversation list state consistent.
 	UpdateConversationAction(context.Context, *connect.Request[v1.UpdateConversationActionRequest]) (*connect.Response[v1.UpdateConversationActionResponse], error)
 	// MarkAsRead updates the current user's read position in a conversation.
+	// On opening a conversation, remember the old position locally for
+	// scrolling and acknowledge the latest known message ID at entry, if any.
+	// Leaving before scrolling to the end does not undo this acknowledgement.
+	// Replies share the same position. A thread has no separate read receipt.
 	//
 	// Access control:
 	//   - Same as UpdateConversationAction: checks underlying relationship,

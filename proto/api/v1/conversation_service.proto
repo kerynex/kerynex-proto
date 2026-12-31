@@ -76,6 +76,10 @@ service ConversationService {
   rpc UpdateConversationAction(UpdateConversationActionRequest) returns (UpdateConversationActionResponse);
 
   // MarkAsRead updates the current user's read position in a conversation.
+  // On opening a conversation, remember the old position locally for
+  // scrolling and acknowledge the latest known message ID at entry, if any.
+  // Leaving before scrolling to the end does not undo this acknowledgement.
+  // Replies share the same position. A thread has no separate read receipt.
   //
   // Access control:
   //   - Same as UpdateConversationAction: checks underlying relationship,

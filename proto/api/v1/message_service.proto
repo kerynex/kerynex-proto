@@ -134,6 +134,14 @@ service MessageService {
   //   - PERMISSION_DENIED: User is not a member of the conversation.
   rpc GetMessageHistory(GetMessageHistoryRequest) returns (GetMessageHistoryResponse);
 
+  // GetThreadHistory reads one discussion within an accessible conversation.
+  // Replies also appear in GetMessageHistory with the same IDs and order.
+  // Neither history query changes read state. Apply the same membership,
+  // history visibility and per-user deletion rules as for message history.
+  // Return NOT_FOUND when neither the root nor any reply is visible, or
+  // when a reply ID is supplied as the root. Check membership first.
+  rpc GetThreadHistory(GetThreadHistoryRequest) returns (GetThreadHistoryResponse);
+
   // SubmitCardAction reports an Adaptive Card Action.Submit to the
   // server. The server forwards the action data to the agent that sent
   // the card message.
@@ -263,8 +271,11 @@ message SendMessageRequest {
   int64 conversation_id = 2 [(buf.validate.field).int64.gt = 0];
   // Message body.
   shared.v1.MessageBody body = 3 [(buf.validate.field).required = true];
-  // Message ID to reply to (optional).
-  optional int64 reply_to_message_id = 4;
+  // Direct target in this conversation. Omit for a top-level message.
+  // The server derives the root from target.thread_root_id or, if absent,
+  // target.message_id. Reject missing or hidden targets with NOT_FOUND and
+  // recalled targets with FAILED_PRECONDITION before allocating a new ID.
+  optional int64 reply_to_message_id = 4 [(buf.validate.field).int64.gt = 0];
 }
 
 // SendMessageResponse is returned after the message is persisted.
@@ -273,6 +284,9 @@ message SendMessageResponse {
   int64 message_id = 1;
   // Message creation time (Unix ms).
   int64 created_at = 2;
+  // Server-derived root for a reply, identical to MessageEnvelope.thread_root_id.
+  // Absent for top-level messages.
+  optional int64 thread_root_id = 3;
 }
 
 // ── Edit ──
@@ -385,6 +399,38 @@ message GetMessageHistoryResponse {
   // appearing in the messages. Clients should merge these into their
   // local users_cache for rendering sender names and avatars.
   repeated shared.v1.UserInfo related_users = 3;
+}
+
+// GetThreadHistoryRequest selects one page of replies, excluding the root.
+// Omit the cursor to receive the latest replies in descending message ID order.
+message GetThreadHistoryRequest {
+  // Conversation containing the thread.
+  int64 conversation_id = 1 [(buf.validate.field).int64.gt = 0];
+  // Top-level message ID within the conversation.
+  int64 thread_root_id = 2 [(buf.validate.field).int64.gt = 0];
+  // Exclusive conversation message ID boundary, not an offset or read position.
+  oneof cursor {
+    // Older replies, descending. Continue with the smallest returned reply ID.
+    int64 before_message_id = 3 [(buf.validate.field).int64.gt = 0];
+    // Newer replies, ascending. Continue with the largest returned reply ID.
+    int64 after_message_id = 4 [(buf.validate.field).int64.gt = 0];
+  }
+  // Maximum replies per page. Zero selects the default of 50.
+  int32 limit = 5 [(buf.validate.field).int32 = {gte: 0, lte: 200}];
+}
+
+// GetThreadHistoryResponse presents a flat view of the original messages.
+message GetThreadHistoryResponse {
+  // Root on every page, excluded from pagination. Absent if hidden from
+  // this caller. A visible recalled root retains its recall placeholder.
+  shared.v1.MessageEnvelope root = 1;
+  // Visible direct and indirect replies in cursor order. Every reply
+  // belongs to the requested conversation and has the requested root ID.
+  repeated shared.v1.MessageEnvelope replies = 2;
+  // True only if more visible replies exist in the requested direction.
+  bool has_more = 3;
+  // Distinct users referenced by visible messages and visible reply targets.
+  repeated shared.v1.UserInfo related_users = 4;
 }
 
 // ── Card action ──
