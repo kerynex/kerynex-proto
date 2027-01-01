@@ -189,6 +189,7 @@ func (TaskAction) EnumDescriptor() ([]byte, []int) {
 type TaskProposal struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Sandbox action item, displayed verbatim before approval.
+	// Require visible text and exclude control codes that can obscure the review.
 	Content string `protobuf:"bytes,1,opt,name=content,proto3" json:"content,omitempty"`
 	// Only the local sandbox is supported.
 	Target string `protobuf:"bytes,2,opt,name=target,proto3" json:"target,omitempty"`
@@ -901,9 +902,9 @@ var File_api_v1_task_service_proto protoreflect.FileDescriptor
 
 const file_api_v1_task_service_proto_rawDesc = "" +
 	"\n" +
-	"\x19api/v1/task_service.proto\x12\x06api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x17shared/v1/options.proto\"\x95\x01\n" +
-	"\fTaskProposal\x12(\n" +
-	"\acontent\x18\x01 \x01(\tB\x0e\xbaH\ar\x05\x10\x01\x18\x80\x10\x90\xb5\x18\x01R\acontent\x12.\n" +
+	"\x19api/v1/task_service.proto\x12\x06api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x17shared/v1/options.proto\"\xbc\x02\n" +
+	"\fTaskProposal\x12\xce\x01\n" +
+	"\acontent\x18\x01 \x01(\tB\xb3\x01\xbaH\xab\x01r\xa8\x01\x18\x80\x102\xa2\x01^[^\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F-\\x9F\\x{202A}-\\x{202E}\\x{2066}-\\x{2069}]*[\\pL\\pN\\pP\\pS][^\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F-\\x9F\\x{202A}-\\x{202E}\\x{2066}-\\x{2069}]*$\x90\xb5\x18\x01R\acontent\x12.\n" +
 	"\x06target\x18\x02 \x01(\tB\x16\xbaH\x13r\x11\n" +
 	"\x0fsandbox/actionsR\x06target\x12+\n" +
 	"\vttl_seconds\x18\x03 \x01(\x05B\n" +
@@ -947,15 +948,15 @@ const file_api_v1_task_service_proto_rawDesc = "" +
 	"\x0fGetTaskResponse\x12(\n" +
 	"\x04task\x18\x01 \x01(\v2\x14.api.v1.TaskSnapshotR\x04task\x12,\n" +
 	"\x06events\x18\x02 \x03(\v2\x14.api.v1.TaskSnapshotR\x06events\x12\x19\n" +
-	"\bhas_more\x18\x03 \x01(\bR\ahasMore\"\xdf\x03\n" +
+	"\bhas_more\x18\x03 \x01(\bR\ahasMore\"\x8b\x05\n" +
 	"\x11UpdateTaskRequest\x12 \n" +
 	"\atask_id\x18\x01 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\x06taskId\x12\x19\n" +
 	"\x03run\x18\x02 \x01(\x05B\a\xbaH\x04\x1a\x02 \x00R\x03run\x12!\n" +
 	"\aversion\x18\x03 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\aversion\x126\n" +
 	"\x06action\x18\x04 \x01(\x0e2\x12.api.v1.TaskActionB\n" +
 	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\x06action\x126\n" +
-	"\bproposal\x18\x05 \x01(\v2\x14.api.v1.TaskProposalB\x04\x90\xb5\x18\x01R\bproposal\x12&\n" +
-	"\afailure\x18\x06 \x01(\tB\f\xbaH\x05r\x03\x18\x80\x02\x90\xb5\x18\x01R\afailure:\xd1\x01\xbaH\xcd\x01\x1a\xca\x01\n" +
+	"\bproposal\x18\x05 \x01(\v2\x14.api.v1.TaskProposalB\x04\x90\xb5\x18\x01R\bproposal\x12\xd1\x01\n" +
+	"\afailure\x18\x06 \x01(\tB\xb6\x01\xbaH\xae\x01r\xab\x01\x18\x80\x022\xa5\x01^([^\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F-\\x9F\\x{202A}-\\x{202E}\\x{2066}-\\x{2069}]*[\\pL\\pN\\pP\\pS][^\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F-\\x9F\\x{202A}-\\x{202E}\\x{2066}-\\x{2069}]*)?$\x90\xb5\x18\x01R\afailure:\xd1\x01\xbaH\xcd\x01\x1a\xca\x01\n" +
 	"\ftask.payload\x12Aonly propose requires a proposal and only fail requires a failure\x1aw(int(this.action) == 2) == has(this.proposal) && (int(this.action) == 7 ? this.failure.size() > 0 : this.failure == '')\"X\n" +
 	"\x12UpdateTaskResponse\x12(\n" +
 	"\x04task\x18\x01 \x01(\v2\x14.api.v1.TaskSnapshotR\x04task\x12\x18\n" +

@@ -72,7 +72,14 @@ enum TaskAction {
 // The proposal is immutable within one version, including its deadline.
 message TaskProposal {
   // Sandbox action item, displayed verbatim before approval.
-  string content = 1 [(buf.validate.field).string = {min_len: 1, max_len: 2048}, (shared.v1.sensitive) = true];
+  // Require visible text and exclude control codes that can obscure the review.
+  string content = 1 [
+    (buf.validate.field).string = {
+      max_len: 2048
+      pattern: "^[^\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F-\\x9F\\x{202A}-\\x{202E}\\x{2066}-\\x{2069}]*[\\pL\\pN\\pP\\pS][^\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F-\\x9F\\x{202A}-\\x{202E}\\x{2066}-\\x{2069}]*$"
+    },
+    (shared.v1.sensitive) = true
+  ];
   // Only the local sandbox is supported.
   string target = 2 [(buf.validate.field).string.const = "sandbox/actions"];
   // Requested lifetime in seconds, bounded by the grant.
@@ -179,7 +186,13 @@ message UpdateTaskRequest {
   // Required only for propose.
   TaskProposal proposal = 5 [(shared.v1.sensitive) = true];
   // Required only for fail.
-  string failure = 6 [(buf.validate.field).string.max_len = 256, (shared.v1.sensitive) = true];
+  string failure = 6 [
+    (buf.validate.field).string = {
+      max_len: 256
+      pattern: "^([^\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F-\\x9F\\x{202A}-\\x{202E}\\x{2066}-\\x{2069}]*[\\pL\\pN\\pP\\pS][^\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F-\\x9F\\x{202A}-\\x{202E}\\x{2066}-\\x{2069}]*)?$"
+    },
+    (shared.v1.sensitive) = true
+  ];
 }
 
 // Reconcile before retrying any uncertain response.
