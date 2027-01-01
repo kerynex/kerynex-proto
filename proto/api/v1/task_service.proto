@@ -1,0 +1,191 @@
+syntax = "proto3";
+package api.v1;
+
+import "buf/validate/validate.proto";
+import "shared/v1/options.proto";
+
+option go_package = "github.com/kerynex/kerynex-proto/gen/go/api/v1;apiv1";
+
+// TaskService binds one sandbox task to one existing message grant.
+// Transitions compare (task_id, run, version) under a single writer lock.
+service TaskService {
+  // Idempotent for a grant. Only its owner can start a task.
+  rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse) {
+    option (shared.v1.user_only) = true;
+  }
+  // Owner history or agent assignments with current authorization.
+  rpc ListTasks(ListTasksRequest) returns (ListTasksResponse);
+  // Snapshot and ordered events from the same consistent read.
+  rpc GetTask(GetTaskRequest) returns (GetTaskResponse);
+  // A conflict returns applied=false and the current snapshot. Never replay a decision on a newer version.
+  rpc UpdateTask(UpdateTaskRequest) returns (UpdateTaskResponse);
+}
+
+// States from succeeded through revoked are final for a run.
+enum TaskState {
+  // Unknown.
+  TASK_STATE_UNSPECIFIED = 0;
+  // Created by the grant owner.
+  TASK_STATE_QUEUED = 1;
+  // Agent started work.
+  TASK_STATE_RUNNING = 2;
+  // Waiting for an explicit owner decision.
+  TASK_STATE_PENDING = 3;
+  // Only the exact approved action can execute before its deadline.
+  TASK_STATE_APPROVED = 4;
+  // Sandbox delivery committed.
+  TASK_STATE_SUCCEEDED = 5;
+  // Owner declined.
+  TASK_STATE_REJECTED = 6;
+  // Owner stopped execution.
+  TASK_STATE_CANCELLED = 7;
+  // Deadline elapsed.
+  TASK_STATE_EXPIRED = 8;
+  // Agent failed. Owner may open a new run.
+  TASK_STATE_FAILED = 9;
+  // Source permission lost.
+  TASK_STATE_REVOKED = 10;
+}
+
+// Allowed commands for one task version.
+enum TaskAction {
+  // Unknown.
+  TASK_ACTION_UNSPECIFIED = 0;
+  // Agent takes queued work.
+  TASK_ACTION_START = 1;
+  // Agent submits or replaces a running, pending or approved draft. Always returns to pending.
+  TASK_ACTION_PROPOSE = 2;
+  // Owner approves one pending version.
+  TASK_ACTION_APPROVE = 3;
+  // Owner declines one pending version.
+  TASK_ACTION_REJECT = 4;
+  // Owner cancels any live run.
+  TASK_ACTION_CANCEL = 5;
+  // Agent delivers the approved version without supplying any new payload.
+  TASK_ACTION_PUBLISH = 6;
+  // Agent ends live execution with a reason.
+  TASK_ACTION_FAIL = 7;
+  // Owner retries a failed run. Previous runs stay immutable.
+  TASK_ACTION_RETRY = 8;
+}
+
+// The proposal is immutable within one version, including its deadline.
+message TaskProposal {
+  // Sandbox action item, displayed verbatim before approval.
+  string content = 1 [(buf.validate.field).string = {min_len: 1, max_len: 2048}, (shared.v1.sensitive) = true];
+  // Only the local sandbox is supported.
+  string target = 2 [(buf.validate.field).string.const = "sandbox/actions"];
+  // Requested lifetime in seconds, bounded by the grant.
+  int32 ttl_seconds = 3 [(buf.validate.field).int32 = {gte: 1, lte: 3600}];
+}
+
+// A complete version of a task. The source is a reference, never a copy of the thread.
+message TaskSnapshot {
+  // Same identifier as the source grant.
+  int64 task_id = 1;
+  // Starts at one and increments only on retry.
+  int32 run = 2;
+  // Task-wide event cursor, increasing across retries.
+  int64 version = 3;
+  // Current run state.
+  TaskState state = 4;
+  // Grant owner.
+  int32 owner_id = 5;
+  // Assigned agent.
+  int32 agent_id = 6;
+  // Source conversation.
+  int64 conversation_id = 7;
+  // Source message.
+  int64 message_id = 8;
+  // Exact action under review.
+  TaskProposal proposal = 9 [(shared.v1.sensitive) = true];
+  // Effective deadline in Unix milliseconds.
+  int64 expires_at = 10;
+  // Stable sandbox receipt after delivery.
+  string result_id = 11;
+  // Failure reason supplied by the agent.
+  string failure = 12 [(shared.v1.sensitive) = true];
+  // Account responsible for this event, zero for the system.
+  int32 actor_id = 13;
+  // Event time in Unix milliseconds.
+  int64 updated_at = 14;
+}
+
+// Start one task for an existing grant.
+message CreateTaskRequest {
+  // Existing grant owned by the caller.
+  int64 grant_id = 1 [(buf.validate.field).int64.gt = 0];
+}
+
+// Initial or existing snapshot.
+message CreateTaskResponse {
+  // Current snapshot.
+  TaskSnapshot task = 1;
+}
+
+// Newest grant IDs first, up to 50 at a time.
+message ListTasksRequest {
+  // Exclusive task ID cursor, zero starts a page.
+  int64 before_id = 1 [(buf.validate.field).int64.gte = 0];
+  // Optional conversation filter.
+  int64 conversation_id = 2 [(buf.validate.field).int64.gte = 0];
+  // Skip completed tasks.
+  bool active_only = 3;
+}
+
+// Snapshot page.
+message ListTasksResponse {
+  // Latest run per task.
+  repeated TaskSnapshot tasks = 1;
+  // Exclusive next cursor or zero when exhausted.
+  int64 next_before_id = 2;
+}
+
+// Resume or inspect a task.
+message GetTaskRequest {
+  // Task identifier.
+  int64 task_id = 1 [(buf.validate.field).int64.gt = 0];
+  // Specific run, zero selects the latest snapshot and all runs for events.
+  int32 run = 2 [(buf.validate.field).int32.gte = 0];
+  // Exclusive version cursor.
+  int64 after_version = 3 [(buf.validate.field).int64.gte = 0];
+}
+
+// Consistent task view.
+message GetTaskResponse {
+  // Latest snapshot for the selected run.
+  TaskSnapshot task = 1;
+  // At most 50 events in ascending order. Resume from the last event version.
+  repeated TaskSnapshot events = 2;
+  // Additional events are available.
+  bool has_more = 3;
+}
+
+// Apply exactly one command against a known snapshot.
+message UpdateTaskRequest {
+  option (buf.validate.message).cel = {
+    id: "task.payload"
+    message: "only propose requires a proposal and only fail requires a failure"
+    expression: "(int(this.action) == 2) == has(this.proposal) && (int(this.action) == 7 ? this.failure.size() > 0 : this.failure == '')"
+  };
+  // Task identifier.
+  int64 task_id = 1 [(buf.validate.field).int64.gt = 0];
+  // Run seen by the caller.
+  int32 run = 2 [(buf.validate.field).int32.gt = 0];
+  // Exact version seen by the caller.
+  int64 version = 3 [(buf.validate.field).int64.gt = 0];
+  // Explicit command.
+  TaskAction action = 4 [(buf.validate.field).enum = {defined_only: true, not_in: [0]}];
+  // Required only for propose.
+  TaskProposal proposal = 5 [(shared.v1.sensitive) = true];
+  // Required only for fail.
+  string failure = 6 [(buf.validate.field).string.max_len = 256, (shared.v1.sensitive) = true];
+}
+
+// Reconcile before retrying any uncertain response.
+message UpdateTaskResponse {
+  // Current snapshot after command processing.
+  TaskSnapshot task = 1;
+  // False for stale versions, invalid transitions and terminal runs.
+  bool applied = 2;
+}
