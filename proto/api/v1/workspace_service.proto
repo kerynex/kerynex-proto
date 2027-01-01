@@ -1,0 +1,170 @@
+syntax = "proto3";
+package api.v1;
+
+import "buf/validate/validate.proto";
+import "shared/v1/options.proto";
+
+option go_package = "github.com/kerynex/kerynex-proto/gen/go/api/v1;apiv1";
+
+// WorkspaceService provides live, user-scoped search and explicitly saved preferences.
+service WorkspaceService {
+  // Search a bounded window of visible messages. Never marks a conversation read.
+  rpc FindSources(FindSourcesRequest) returns (FindSourcesResponse) {
+    option (shared.v1.user_only) = true;
+  }
+  // Compare successive drafts of a single task while its source remains visible.
+  rpc ListRevisions(ListRevisionsRequest) returns (ListRevisionsResponse) {
+    option (shared.v1.user_only) = true;
+  }
+  // Return only preferences written by the caller, including inactive scopes.
+  rpc ListMemories(ListMemoriesRequest) returns (ListMemoriesResponse) {
+    option (shared.v1.user_only) = true;
+  }
+  // Conditional save or erasure for one owner, conversation and agent.
+  rpc SetMemory(SetMemoryRequest) returns (SetMemoryResponse) {
+    option (shared.v1.user_only) = true;
+  }
+  // Resolve a preference only for a live task assigned to the calling agent.
+  rpc ReadTaskMemory(ReadTaskMemoryRequest) returns (ReadTaskMemoryResponse) {
+    option (shared.v1.agent_only) = true;
+  }
+}
+
+// FindSourcesRequest filters recent conversations or a single conversation.
+message FindSourcesRequest {
+  // Case-insensitive literal substring.
+  string query = 1 [
+    (buf.validate.field).string.max_len = 128,
+    (shared.v1.sensitive) = true
+  ];
+  // Zero searches across recent conversations.
+  int64 conversation_id = 2 [(buf.validate.field).int64.gte = 0];
+  // Zero matches all senders.
+  int32 sender_id = 3 [(buf.validate.field).int32.gte = 0];
+  // Include file attachments only.
+  bool files_only = 4;
+  // Root and replies. Scope this to a conversation to avoid ID collisions.
+  int64 thread_root_id = 5 [(buf.validate.field).int64.gte = 0];
+  // Return an extractive digest of unread messages with references.
+  bool unread_only = 6;
+  option (buf.validate.message).cel = {
+    id: "thread.scope"
+    message: "Thread requires a conversation"
+    expression: "this.thread_root_id == 0 || this.conversation_id > 0"
+  };
+}
+
+// SourceHit is ephemeral. Recheck access on navigation and discard on changes.
+message SourceHit {
+  // Source conversation.
+  int64 conversation_id = 1;
+  // Direct citation.
+  int64 message_id = 2;
+  // Sender of the cited message.
+  int32 sender_id = 3;
+  // Thread root or the message itself.
+  int64 thread_root_id = 4;
+  // Extract of the text or file name.
+  string excerpt = 5 [(shared.v1.sensitive) = true];
+  // True for a file name.
+  bool file = 6;
+  // Message time in Unix milliseconds.
+  int64 created_at = 7;
+}
+
+// FindSourcesResponse contains at most 50 excerpts, newest first.
+message FindSourcesResponse {
+  // Each item has its own citation.
+  repeated SourceHit hits = 1;
+  // A conversation, history or result limit was reached.
+  bool truncated = 2;
+}
+
+// ListRevisionsRequest selects an owner-visible task.
+message ListRevisionsRequest {
+  // Task ID.
+  int64 task_id = 1 [(buf.validate.field).int64.gt = 0];
+}
+
+// DraftRevision describes one proposed draft, including changes within a run.
+message DraftRevision {
+  // Task event version.
+  int64 version = 1;
+  // Attempt number.
+  int32 run = 2;
+  // Complete draft.
+  string content = 3 [(shared.v1.sensitive) = true];
+  // Changed segment removed from the previous draft.
+  string removed = 4 [(shared.v1.sensitive) = true];
+  // Changed segment added to the previous draft.
+  string added = 5 [(shared.v1.sensitive) = true];
+}
+
+// ListRevisionsResponse is private to the task owner.
+message ListRevisionsResponse {
+  // Original conversation.
+  int64 conversation_id = 1;
+  // Original source.
+  int64 message_id = 2;
+  // Assigned agent.
+  int32 agent_id = 3;
+  // Oldest first.
+  repeated DraftRevision revisions = 4;
+}
+
+// ListMemoriesRequest requests the caller's saved preferences.
+message ListMemoriesRequest {}
+
+// ScopedMemory is a user-written instruction, never inferred from history.
+message ScopedMemory {
+  // The only permitted conversation.
+  int64 conversation_id = 1;
+  // The only permitted agent.
+  int32 agent_id = 2;
+  // Opaque positive change token.
+  int64 version = 3;
+  // Private preference.
+  string text = 4 [(shared.v1.sensitive) = true];
+}
+
+// ListMemoriesResponse contains at most 64 preferences.
+message ListMemoriesResponse {
+  // Newest change first.
+  repeated ScopedMemory memories = 1;
+}
+
+// SetMemoryRequest requires an explicit save or deletion.
+message SetMemoryRequest {
+  // Conversation in which future tasks may use this preference.
+  int64 conversation_id = 1 [(buf.validate.field).int64.gt = 0];
+  // Intended agent.
+  int32 agent_id = 2 [(buf.validate.field).int32.gt = 0];
+  // Zero creates. Otherwise match the version read before editing.
+  int64 version = 3 [(buf.validate.field).int64.gte = 0];
+  // Empty deletes an existing preference.
+  string text = 4 [
+    (shared.v1.sensitive) = true,
+    (buf.validate.field).string = {
+      max_len: 512
+      pattern: "^$|^[^\\x00-\\x1F\\x7F-\\x9F\\x{202A}-\\x{202E}\\x{2066}-\\x{2069}]*[\\pL\\pN\\pP\\pS][^\\x00-\\x1F\\x7F-\\x9F\\x{202A}-\\x{202E}\\x{2066}-\\x{2069}]*$"
+    }
+  ];
+}
+
+// SetMemoryResponse reports a stale edit without echoing the preference.
+message SetMemoryResponse {
+  // False means reload before editing.
+  bool applied = 1;
+}
+
+// ReadTaskMemoryRequest deliberately accepts no owner, chat or agent override.
+message ReadTaskMemoryRequest {
+  // Live delegated task.
+  int64 task_id = 1 [(buf.validate.field).int64.gt = 0];
+}
+
+// ReadTaskMemoryResponse must not be persisted by the agent.
+message ReadTaskMemoryResponse {
+  // Empty when the user has no preference.
+  string text = 1 [(shared.v1.sensitive) = true];
+}
