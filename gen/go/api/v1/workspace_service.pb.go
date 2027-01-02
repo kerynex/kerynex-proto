@@ -1504,6 +1504,535 @@ func (x *GetPresenceResponse) GetLastActiveAt() int64 {
 	return 0
 }
 
+// PublishFollowUpRequest requires a separate confirmation of the displayed result.
+type PublishFollowUpRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Source conversation.
+	ConversationId int64 `protobuf:"varint,1,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
+	// Original reply target.
+	MessageId int64 `protobuf:"varint,2,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	// Current follow-up version.
+	Version int64 `protobuf:"varint,3,opt,name=version,proto3" json:"version,omitempty"`
+	// Linked task.
+	TaskId int64 `protobuf:"varint,4,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	// Exact final snapshot shown in the preview.
+	TaskVersion int64 `protobuf:"varint,5,opt,name=task_version,json=taskVersion,proto3" json:"task_version,omitempty"`
+	// Affirm sending to all participants in this conversation.
+	Confirm       bool `protobuf:"varint,6,opt,name=confirm,proto3" json:"confirm,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PublishFollowUpRequest) Reset() {
+	*x = PublishFollowUpRequest{}
+	mi := &file_api_v1_workspace_service_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PublishFollowUpRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PublishFollowUpRequest) ProtoMessage() {}
+
+func (x *PublishFollowUpRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_v1_workspace_service_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PublishFollowUpRequest.ProtoReflect.Descriptor instead.
+func (*PublishFollowUpRequest) Descriptor() ([]byte, []int) {
+	return file_api_v1_workspace_service_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *PublishFollowUpRequest) GetConversationId() int64 {
+	if x != nil {
+		return x.ConversationId
+	}
+	return 0
+}
+
+func (x *PublishFollowUpRequest) GetMessageId() int64 {
+	if x != nil {
+		return x.MessageId
+	}
+	return 0
+}
+
+func (x *PublishFollowUpRequest) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *PublishFollowUpRequest) GetTaskId() int64 {
+	if x != nil {
+		return x.TaskId
+	}
+	return 0
+}
+
+func (x *PublishFollowUpRequest) GetTaskVersion() int64 {
+	if x != nil {
+		return x.TaskVersion
+	}
+	return 0
+}
+
+func (x *PublishFollowUpRequest) GetConfirm() bool {
+	if x != nil {
+		return x.Confirm
+	}
+	return false
+}
+
+// PublishFollowUpResponse replays the original receipt without sending again.
+type PublishFollowUpResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Accepted reply ID. When zero, refresh the follow-up for automatic reconciliation.
+	MessageId     int64 `protobuf:"varint,1,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PublishFollowUpResponse) Reset() {
+	*x = PublishFollowUpResponse{}
+	mi := &file_api_v1_workspace_service_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PublishFollowUpResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PublishFollowUpResponse) ProtoMessage() {}
+
+func (x *PublishFollowUpResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_v1_workspace_service_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PublishFollowUpResponse.ProtoReflect.Descriptor instead.
+func (*PublishFollowUpResponse) Descriptor() ([]byte, []int) {
+	return file_api_v1_workspace_service_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *PublishFollowUpResponse) GetMessageId() int64 {
+	if x != nil {
+		return x.MessageId
+	}
+	return 0
+}
+
+// FollowUp references one accessible message. Text is resolved on each read.
+type FollowUp struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Stable ordering key.
+	Id int64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Monotonic edit token.
+	Version int64 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	// Live source and its thread root.
+	Source *SourceHit `protobuf:"bytes,3,opt,name=source,proto3" json:"source,omitempty"`
+	// UTC Unix milliseconds, zero for no reminder.
+	DueAt int64 `protobuf:"varint,4,opt,name=due_at,json=dueAt,proto3" json:"due_at,omitempty"`
+	// Whether the owner has completed the item.
+	Completed bool `protobuf:"varint,5,opt,name=completed,proto3" json:"completed,omitempty"`
+	// The linked task, if explicitly delegated.
+	TaskId int64 `protobuf:"varint,6,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	// A worker has delivered the current reminder to the personal inbox.
+	Notified bool `protobuf:"varint,7,opt,name=notified,proto3" json:"notified,omitempty"`
+	// Accepted thread reply. A confirmed task cannot create a second reply.
+	PublishedMessageId int64 `protobuf:"varint,8,opt,name=published_message_id,json=publishedMessageId,proto3" json:"published_message_id,omitempty"`
+	// The server is reconciling a confirmed send. Never submit a new message.
+	PublicationPending bool `protobuf:"varint,9,opt,name=publication_pending,json=publicationPending,proto3" json:"publication_pending,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *FollowUp) Reset() {
+	*x = FollowUp{}
+	mi := &file_api_v1_workspace_service_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FollowUp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FollowUp) ProtoMessage() {}
+
+func (x *FollowUp) ProtoReflect() protoreflect.Message {
+	mi := &file_api_v1_workspace_service_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FollowUp.ProtoReflect.Descriptor instead.
+func (*FollowUp) Descriptor() ([]byte, []int) {
+	return file_api_v1_workspace_service_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *FollowUp) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *FollowUp) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *FollowUp) GetSource() *SourceHit {
+	if x != nil {
+		return x.Source
+	}
+	return nil
+}
+
+func (x *FollowUp) GetDueAt() int64 {
+	if x != nil {
+		return x.DueAt
+	}
+	return 0
+}
+
+func (x *FollowUp) GetCompleted() bool {
+	if x != nil {
+		return x.Completed
+	}
+	return false
+}
+
+func (x *FollowUp) GetTaskId() int64 {
+	if x != nil {
+		return x.TaskId
+	}
+	return 0
+}
+
+func (x *FollowUp) GetNotified() bool {
+	if x != nil {
+		return x.Notified
+	}
+	return false
+}
+
+func (x *FollowUp) GetPublishedMessageId() int64 {
+	if x != nil {
+		return x.PublishedMessageId
+	}
+	return 0
+}
+
+func (x *FollowUp) GetPublicationPending() bool {
+	if x != nil {
+		return x.PublicationPending
+	}
+	return false
+}
+
+// ChangeFollowUpRequest applies one operation to a message owned or visible to the caller.
+type ChangeFollowUpRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Source conversation.
+	ConversationId int64 `protobuf:"varint,1,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
+	// Source message.
+	MessageId int64 `protobuf:"varint,2,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	// Zero only for create.
+	Version int64 `protobuf:"varint,3,opt,name=version,proto3" json:"version,omitempty"`
+	// One action per request. Reschedule with zero to cancel a reminder.
+	Action string `protobuf:"bytes,4,opt,name=action,proto3" json:"action,omitempty"`
+	// Optional UTC Unix milliseconds.
+	DueAt int64 `protobuf:"varint,5,opt,name=due_at,json=dueAt,proto3" json:"due_at,omitempty"`
+	// Explicit existing grant for this source only.
+	GrantId int64 `protobuf:"varint,6,opt,name=grant_id,json=grantId,proto3" json:"grant_id,omitempty"`
+	// Stable UUID per operation. Retried requests do not repeat effects.
+	RequestId     string `protobuf:"bytes,7,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChangeFollowUpRequest) Reset() {
+	*x = ChangeFollowUpRequest{}
+	mi := &file_api_v1_workspace_service_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangeFollowUpRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangeFollowUpRequest) ProtoMessage() {}
+
+func (x *ChangeFollowUpRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_v1_workspace_service_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangeFollowUpRequest.ProtoReflect.Descriptor instead.
+func (*ChangeFollowUpRequest) Descriptor() ([]byte, []int) {
+	return file_api_v1_workspace_service_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *ChangeFollowUpRequest) GetConversationId() int64 {
+	if x != nil {
+		return x.ConversationId
+	}
+	return 0
+}
+
+func (x *ChangeFollowUpRequest) GetMessageId() int64 {
+	if x != nil {
+		return x.MessageId
+	}
+	return 0
+}
+
+func (x *ChangeFollowUpRequest) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *ChangeFollowUpRequest) GetAction() string {
+	if x != nil {
+		return x.Action
+	}
+	return ""
+}
+
+func (x *ChangeFollowUpRequest) GetDueAt() int64 {
+	if x != nil {
+		return x.DueAt
+	}
+	return 0
+}
+
+func (x *ChangeFollowUpRequest) GetGrantId() int64 {
+	if x != nil {
+		return x.GrantId
+	}
+	return 0
+}
+
+func (x *ChangeFollowUpRequest) GetRequestId() string {
+	if x != nil {
+		return x.RequestId
+	}
+	return ""
+}
+
+// ChangeFollowUpResponse reports whether a write needs user reconciliation.
+type ChangeFollowUpResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A stale version or invalid state transition did not mutate the item.
+	Conflict bool `protobuf:"varint,1,opt,name=conflict,proto3" json:"conflict,omitempty"`
+	// Echo of the committed version, including on retry.
+	Version       int64 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChangeFollowUpResponse) Reset() {
+	*x = ChangeFollowUpResponse{}
+	mi := &file_api_v1_workspace_service_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangeFollowUpResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangeFollowUpResponse) ProtoMessage() {}
+
+func (x *ChangeFollowUpResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_v1_workspace_service_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangeFollowUpResponse.ProtoReflect.Descriptor instead.
+func (*ChangeFollowUpResponse) Descriptor() ([]byte, []int) {
+	return file_api_v1_workspace_service_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *ChangeFollowUpResponse) GetConflict() bool {
+	if x != nil {
+		return x.Conflict
+	}
+	return false
+}
+
+func (x *ChangeFollowUpResponse) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+// ListFollowUpsRequest scopes a private newest-first page.
+type ListFollowUpsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// All conversations when zero.
+	ConversationId int64 `protobuf:"varint,1,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
+	// Due includes overdue items. Inbox excludes muted chats.
+	View string `protobuf:"bytes,2,opt,name=view,proto3" json:"view,omitempty"`
+	// Exclusive ID cursor. Zero starts a new listing.
+	BeforeId      int64 `protobuf:"varint,3,opt,name=before_id,json=beforeId,proto3" json:"before_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListFollowUpsRequest) Reset() {
+	*x = ListFollowUpsRequest{}
+	mi := &file_api_v1_workspace_service_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListFollowUpsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListFollowUpsRequest) ProtoMessage() {}
+
+func (x *ListFollowUpsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_v1_workspace_service_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListFollowUpsRequest.ProtoReflect.Descriptor instead.
+func (*ListFollowUpsRequest) Descriptor() ([]byte, []int) {
+	return file_api_v1_workspace_service_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *ListFollowUpsRequest) GetConversationId() int64 {
+	if x != nil {
+		return x.ConversationId
+	}
+	return 0
+}
+
+func (x *ListFollowUpsRequest) GetView() string {
+	if x != nil {
+		return x.View
+	}
+	return ""
+}
+
+func (x *ListFollowUpsRequest) GetBeforeId() int64 {
+	if x != nil {
+		return x.BeforeId
+	}
+	return 0
+}
+
+// ListFollowUpsResponse contains only accessible sources.
+type ListFollowUpsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// At most 25 visible entries per page.
+	Items []*FollowUp `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	// Continue even after an empty filtered page until this is zero.
+	NextBeforeId  int64 `protobuf:"varint,2,opt,name=next_before_id,json=nextBeforeId,proto3" json:"next_before_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListFollowUpsResponse) Reset() {
+	*x = ListFollowUpsResponse{}
+	mi := &file_api_v1_workspace_service_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListFollowUpsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListFollowUpsResponse) ProtoMessage() {}
+
+func (x *ListFollowUpsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_v1_workspace_service_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListFollowUpsResponse.ProtoReflect.Descriptor instead.
+func (*ListFollowUpsResponse) Descriptor() ([]byte, []int) {
+	return file_api_v1_workspace_service_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *ListFollowUpsResponse) GetItems() []*FollowUp {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *ListFollowUpsResponse) GetNextBeforeId() int64 {
+	if x != nil {
+		return x.NextBeforeId
+	}
+	return 0
+}
+
 var File_api_v1_workspace_service_proto protoreflect.FileDescriptor
 
 const file_api_v1_workspace_service_proto_rawDesc = "" +
@@ -1616,8 +2145,55 @@ const file_api_v1_workspace_service_proto_rawDesc = "" +
 	"\x13GetPresenceResponse\x12\x18\n" +
 	"\avisible\x18\x01 \x01(\bR\avisible\x12\x16\n" +
 	"\x06online\x18\x02 \x01(\bR\x06online\x12$\n" +
-	"\x0elast_active_at\x18\x03 \x01(\x03R\flastActiveAt2\xbf\x06\n" +
+	"\x0elast_active_at\x18\x03 \x01(\x03R\flastActiveAt\"\x86\x02\n" +
+	"\x16PublishFollowUpRequest\x120\n" +
+	"\x0fconversation_id\x18\x01 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\x0econversationId\x12&\n" +
+	"\n" +
+	"message_id\x18\x02 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\tmessageId\x12!\n" +
+	"\aversion\x18\x03 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\aversion\x12 \n" +
+	"\atask_id\x18\x04 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\x06taskId\x12*\n" +
+	"\ftask_version\x18\x05 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\vtaskVersion\x12!\n" +
+	"\aconfirm\x18\x06 \x01(\bB\a\xbaH\x04j\x02\b\x01R\aconfirm\"8\n" +
+	"\x17PublishFollowUpResponse\x12\x1d\n" +
+	"\n" +
+	"message_id\x18\x01 \x01(\x03R\tmessageId\"\xac\x02\n" +
+	"\bFollowUp\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x03R\aversion\x12)\n" +
+	"\x06source\x18\x03 \x01(\v2\x11.api.v1.SourceHitR\x06source\x12\x15\n" +
+	"\x06due_at\x18\x04 \x01(\x03R\x05dueAt\x12\x1c\n" +
+	"\tcompleted\x18\x05 \x01(\bR\tcompleted\x12\x17\n" +
+	"\atask_id\x18\x06 \x01(\x03R\x06taskId\x12\x1a\n" +
+	"\bnotified\x18\a \x01(\bR\bnotified\x120\n" +
+	"\x14published_message_id\x18\b \x01(\x03R\x12publishedMessageId\x12/\n" +
+	"\x13publication_pending\x18\t \x01(\bR\x12publicationPending\"\xe9\x04\n" +
+	"\x15ChangeFollowUpRequest\x120\n" +
+	"\x0fconversation_id\x18\x01 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\x0econversationId\x12&\n" +
+	"\n" +
+	"message_id\x18\x02 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\tmessageId\x12!\n" +
+	"\aversion\x18\x03 \x01(\x03B\a\xbaH\x04\"\x02(\x00R\aversion\x12U\n" +
+	"\x06action\x18\x04 \x01(\tB=\xbaH:r8R\x06createR\n" +
+	"rescheduleR\bcompleteR\x06reopenR\x06deleteR\bdelegateR\x06action\x12&\n" +
+	"\x06due_at\x18\x05 \x01(\x03B\x0f\xbaH\f\"\n" +
+	"\x18\xff\xb7\xff\x90\xfd\xce9(\x00R\x05dueAt\x12\"\n" +
+	"\bgrant_id\x18\x06 \x01(\x03B\a\xbaH\x04\"\x02(\x00R\agrantId\x12'\n" +
+	"\n" +
+	"request_id\x18\a \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\trequestId:\x86\x02\xbaH\x82\x02\x1a\xff\x01\n" +
+	"\x10follow_up.action\x129Check version, time and grant against the selected action\x1a\xaf\x01(this.action == 'create') == (this.version == 0) && (this.action == 'delegate') == (this.grant_id > 0) && (this.due_at == 0 || this.action in ['create','reschedule','reopen'])\"N\n" +
+	"\x16ChangeFollowUpResponse\x12\x1a\n" +
+	"\bconflict\x18\x01 \x01(\bR\bconflict\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x03R\aversion\"\xa8\x01\n" +
+	"\x14ListFollowUpsRequest\x120\n" +
+	"\x0fconversation_id\x18\x01 \x01(\x03B\a\xbaH\x04\"\x02(\x00R\x0econversationId\x128\n" +
+	"\x04view\x18\x02 \x01(\tB$\xbaH!r\x1fR\x00R\x04openR\x03dueR\tcompletedR\x05inboxR\x04view\x12$\n" +
+	"\tbefore_id\x18\x03 \x01(\x03B\a\xbaH\x04\"\x02(\x00R\bbeforeId\"e\n" +
+	"\x15ListFollowUpsResponse\x12&\n" +
+	"\x05items\x18\x01 \x03(\v2\x10.api.v1.FollowUpR\x05items\x12$\n" +
+	"\x0enext_before_id\x18\x02 \x01(\x03R\fnextBeforeId2\xc4\b\n" +
 	"\x10WorkspaceService\x12X\n" +
+	"\x0fPublishFollowUp\x12\x1e.api.v1.PublishFollowUpRequest\x1a\x1f.api.v1.PublishFollowUpResponse\"\x04\xa0\xb5\x18\x01\x12U\n" +
+	"\x0eChangeFollowUp\x12\x1d.api.v1.ChangeFollowUpRequest\x1a\x1e.api.v1.ChangeFollowUpResponse\"\x04\xa0\xb5\x18\x01\x12R\n" +
+	"\rListFollowUps\x12\x1c.api.v1.ListFollowUpsRequest\x1a\x1d.api.v1.ListFollowUpsResponse\"\x04\xa0\xb5\x18\x01\x12X\n" +
 	"\x0fForwardMessages\x12\x1e.api.v1.ForwardMessagesRequest\x1a\x1f.api.v1.ForwardMessagesResponse\"\x04\xa0\xb5\x18\x01\x12U\n" +
 	"\x0eSetMessageMark\x12\x1d.api.v1.SetMessageMarkRequest\x1a\x1e.api.v1.SetMessageMarkResponse\"\x04\xa0\xb5\x18\x01\x12F\n" +
 	"\tChatState\x12\x18.api.v1.ChatStateRequest\x1a\x19.api.v1.ChatStateResponse\"\x04\xa0\xb5\x18\x01\x12R\n" +
@@ -1643,7 +2219,7 @@ func file_api_v1_workspace_service_proto_rawDescGZIP() []byte {
 	return file_api_v1_workspace_service_proto_rawDescData
 }
 
-var file_api_v1_workspace_service_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_api_v1_workspace_service_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
 var file_api_v1_workspace_service_proto_goTypes = []any{
 	(*FindSourcesRequest)(nil),      // 0: api.v1.FindSourcesRequest
 	(*SourceHit)(nil),               // 1: api.v1.SourceHit
@@ -1668,36 +2244,51 @@ var file_api_v1_workspace_service_proto_goTypes = []any{
 	(*InboxSettingsResponse)(nil),   // 20: api.v1.InboxSettingsResponse
 	(*GetPresenceRequest)(nil),      // 21: api.v1.GetPresenceRequest
 	(*GetPresenceResponse)(nil),     // 22: api.v1.GetPresenceResponse
+	(*PublishFollowUpRequest)(nil),  // 23: api.v1.PublishFollowUpRequest
+	(*PublishFollowUpResponse)(nil), // 24: api.v1.PublishFollowUpResponse
+	(*FollowUp)(nil),                // 25: api.v1.FollowUp
+	(*ChangeFollowUpRequest)(nil),   // 26: api.v1.ChangeFollowUpRequest
+	(*ChangeFollowUpResponse)(nil),  // 27: api.v1.ChangeFollowUpResponse
+	(*ListFollowUpsRequest)(nil),    // 28: api.v1.ListFollowUpsRequest
+	(*ListFollowUpsResponse)(nil),   // 29: api.v1.ListFollowUpsResponse
 }
 var file_api_v1_workspace_service_proto_depIdxs = []int32{
 	1,  // 0: api.v1.FindSourcesResponse.hits:type_name -> api.v1.SourceHit
 	4,  // 1: api.v1.ListRevisionsResponse.revisions:type_name -> api.v1.DraftRevision
 	7,  // 2: api.v1.ListMemoriesResponse.memories:type_name -> api.v1.ScopedMemory
-	13, // 3: api.v1.WorkspaceService.ForwardMessages:input_type -> api.v1.ForwardMessagesRequest
-	15, // 4: api.v1.WorkspaceService.SetMessageMark:input_type -> api.v1.SetMessageMarkRequest
-	17, // 5: api.v1.WorkspaceService.ChatState:input_type -> api.v1.ChatStateRequest
-	19, // 6: api.v1.WorkspaceService.InboxSettings:input_type -> api.v1.InboxSettingsRequest
-	21, // 7: api.v1.WorkspaceService.GetPresence:input_type -> api.v1.GetPresenceRequest
-	0,  // 8: api.v1.WorkspaceService.FindSources:input_type -> api.v1.FindSourcesRequest
-	3,  // 9: api.v1.WorkspaceService.ListRevisions:input_type -> api.v1.ListRevisionsRequest
-	6,  // 10: api.v1.WorkspaceService.ListMemories:input_type -> api.v1.ListMemoriesRequest
-	9,  // 11: api.v1.WorkspaceService.SetMemory:input_type -> api.v1.SetMemoryRequest
-	11, // 12: api.v1.WorkspaceService.ReadTaskMemory:input_type -> api.v1.ReadTaskMemoryRequest
-	14, // 13: api.v1.WorkspaceService.ForwardMessages:output_type -> api.v1.ForwardMessagesResponse
-	16, // 14: api.v1.WorkspaceService.SetMessageMark:output_type -> api.v1.SetMessageMarkResponse
-	18, // 15: api.v1.WorkspaceService.ChatState:output_type -> api.v1.ChatStateResponse
-	20, // 16: api.v1.WorkspaceService.InboxSettings:output_type -> api.v1.InboxSettingsResponse
-	22, // 17: api.v1.WorkspaceService.GetPresence:output_type -> api.v1.GetPresenceResponse
-	2,  // 18: api.v1.WorkspaceService.FindSources:output_type -> api.v1.FindSourcesResponse
-	5,  // 19: api.v1.WorkspaceService.ListRevisions:output_type -> api.v1.ListRevisionsResponse
-	8,  // 20: api.v1.WorkspaceService.ListMemories:output_type -> api.v1.ListMemoriesResponse
-	10, // 21: api.v1.WorkspaceService.SetMemory:output_type -> api.v1.SetMemoryResponse
-	12, // 22: api.v1.WorkspaceService.ReadTaskMemory:output_type -> api.v1.ReadTaskMemoryResponse
-	13, // [13:23] is the sub-list for method output_type
-	3,  // [3:13] is the sub-list for method input_type
-	3,  // [3:3] is the sub-list for extension type_name
-	3,  // [3:3] is the sub-list for extension extendee
-	0,  // [0:3] is the sub-list for field type_name
+	1,  // 3: api.v1.FollowUp.source:type_name -> api.v1.SourceHit
+	25, // 4: api.v1.ListFollowUpsResponse.items:type_name -> api.v1.FollowUp
+	23, // 5: api.v1.WorkspaceService.PublishFollowUp:input_type -> api.v1.PublishFollowUpRequest
+	26, // 6: api.v1.WorkspaceService.ChangeFollowUp:input_type -> api.v1.ChangeFollowUpRequest
+	28, // 7: api.v1.WorkspaceService.ListFollowUps:input_type -> api.v1.ListFollowUpsRequest
+	13, // 8: api.v1.WorkspaceService.ForwardMessages:input_type -> api.v1.ForwardMessagesRequest
+	15, // 9: api.v1.WorkspaceService.SetMessageMark:input_type -> api.v1.SetMessageMarkRequest
+	17, // 10: api.v1.WorkspaceService.ChatState:input_type -> api.v1.ChatStateRequest
+	19, // 11: api.v1.WorkspaceService.InboxSettings:input_type -> api.v1.InboxSettingsRequest
+	21, // 12: api.v1.WorkspaceService.GetPresence:input_type -> api.v1.GetPresenceRequest
+	0,  // 13: api.v1.WorkspaceService.FindSources:input_type -> api.v1.FindSourcesRequest
+	3,  // 14: api.v1.WorkspaceService.ListRevisions:input_type -> api.v1.ListRevisionsRequest
+	6,  // 15: api.v1.WorkspaceService.ListMemories:input_type -> api.v1.ListMemoriesRequest
+	9,  // 16: api.v1.WorkspaceService.SetMemory:input_type -> api.v1.SetMemoryRequest
+	11, // 17: api.v1.WorkspaceService.ReadTaskMemory:input_type -> api.v1.ReadTaskMemoryRequest
+	24, // 18: api.v1.WorkspaceService.PublishFollowUp:output_type -> api.v1.PublishFollowUpResponse
+	27, // 19: api.v1.WorkspaceService.ChangeFollowUp:output_type -> api.v1.ChangeFollowUpResponse
+	29, // 20: api.v1.WorkspaceService.ListFollowUps:output_type -> api.v1.ListFollowUpsResponse
+	14, // 21: api.v1.WorkspaceService.ForwardMessages:output_type -> api.v1.ForwardMessagesResponse
+	16, // 22: api.v1.WorkspaceService.SetMessageMark:output_type -> api.v1.SetMessageMarkResponse
+	18, // 23: api.v1.WorkspaceService.ChatState:output_type -> api.v1.ChatStateResponse
+	20, // 24: api.v1.WorkspaceService.InboxSettings:output_type -> api.v1.InboxSettingsResponse
+	22, // 25: api.v1.WorkspaceService.GetPresence:output_type -> api.v1.GetPresenceResponse
+	2,  // 26: api.v1.WorkspaceService.FindSources:output_type -> api.v1.FindSourcesResponse
+	5,  // 27: api.v1.WorkspaceService.ListRevisions:output_type -> api.v1.ListRevisionsResponse
+	8,  // 28: api.v1.WorkspaceService.ListMemories:output_type -> api.v1.ListMemoriesResponse
+	10, // 29: api.v1.WorkspaceService.SetMemory:output_type -> api.v1.SetMemoryResponse
+	12, // 30: api.v1.WorkspaceService.ReadTaskMemory:output_type -> api.v1.ReadTaskMemoryResponse
+	18, // [18:31] is the sub-list for method output_type
+	5,  // [5:18] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_api_v1_workspace_service_proto_init() }
@@ -1713,7 +2304,7 @@ func file_api_v1_workspace_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_v1_workspace_service_proto_rawDesc), len(file_api_v1_workspace_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   23,
+			NumMessages:   30,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

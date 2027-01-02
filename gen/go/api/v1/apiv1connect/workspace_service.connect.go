@@ -33,6 +33,15 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// WorkspaceServicePublishFollowUpProcedure is the fully-qualified name of the WorkspaceService's
+	// PublishFollowUp RPC.
+	WorkspaceServicePublishFollowUpProcedure = "/api.v1.WorkspaceService/PublishFollowUp"
+	// WorkspaceServiceChangeFollowUpProcedure is the fully-qualified name of the WorkspaceService's
+	// ChangeFollowUp RPC.
+	WorkspaceServiceChangeFollowUpProcedure = "/api.v1.WorkspaceService/ChangeFollowUp"
+	// WorkspaceServiceListFollowUpsProcedure is the fully-qualified name of the WorkspaceService's
+	// ListFollowUps RPC.
+	WorkspaceServiceListFollowUpsProcedure = "/api.v1.WorkspaceService/ListFollowUps"
 	// WorkspaceServiceForwardMessagesProcedure is the fully-qualified name of the WorkspaceService's
 	// ForwardMessages RPC.
 	WorkspaceServiceForwardMessagesProcedure = "/api.v1.WorkspaceService/ForwardMessages"
@@ -67,6 +76,12 @@ const (
 
 // WorkspaceServiceClient is a client for the api.v1.WorkspaceService service.
 type WorkspaceServiceClient interface {
+	// Publish a reviewed, successful task as an owner reply to its original message.
+	PublishFollowUp(context.Context, *connect.Request[v1.PublishFollowUpRequest]) (*connect.Response[v1.PublishFollowUpResponse], error)
+	// Create or update a private follow-up at an expected version.
+	ChangeFollowUp(context.Context, *connect.Request[v1.ChangeFollowUpRequest]) (*connect.Response[v1.ChangeFollowUpResponse], error)
+	// Read personal follow-ups without marking their sources as read.
+	ListFollowUps(context.Context, *connect.Request[v1.ListFollowUpsRequest]) (*connect.Response[v1.ListFollowUpsResponse], error)
 	// Forward visible text as independent copies or a digest. Retry with the same batch ID.
 	ForwardMessages(context.Context, *connect.Request[v1.ForwardMessagesRequest]) (*connect.Response[v1.ForwardMessagesResponse], error)
 	// Change one personal mark without retaining message content.
@@ -100,6 +115,24 @@ func NewWorkspaceServiceClient(httpClient connect.HTTPClient, baseURL string, op
 	baseURL = strings.TrimRight(baseURL, "/")
 	workspaceServiceMethods := v1.File_api_v1_workspace_service_proto.Services().ByName("WorkspaceService").Methods()
 	return &workspaceServiceClient{
+		publishFollowUp: connect.NewClient[v1.PublishFollowUpRequest, v1.PublishFollowUpResponse](
+			httpClient,
+			baseURL+WorkspaceServicePublishFollowUpProcedure,
+			connect.WithSchema(workspaceServiceMethods.ByName("PublishFollowUp")),
+			connect.WithClientOptions(opts...),
+		),
+		changeFollowUp: connect.NewClient[v1.ChangeFollowUpRequest, v1.ChangeFollowUpResponse](
+			httpClient,
+			baseURL+WorkspaceServiceChangeFollowUpProcedure,
+			connect.WithSchema(workspaceServiceMethods.ByName("ChangeFollowUp")),
+			connect.WithClientOptions(opts...),
+		),
+		listFollowUps: connect.NewClient[v1.ListFollowUpsRequest, v1.ListFollowUpsResponse](
+			httpClient,
+			baseURL+WorkspaceServiceListFollowUpsProcedure,
+			connect.WithSchema(workspaceServiceMethods.ByName("ListFollowUps")),
+			connect.WithClientOptions(opts...),
+		),
 		forwardMessages: connect.NewClient[v1.ForwardMessagesRequest, v1.ForwardMessagesResponse](
 			httpClient,
 			baseURL+WorkspaceServiceForwardMessagesProcedure,
@@ -165,6 +198,9 @@ func NewWorkspaceServiceClient(httpClient connect.HTTPClient, baseURL string, op
 
 // workspaceServiceClient implements WorkspaceServiceClient.
 type workspaceServiceClient struct {
+	publishFollowUp *connect.Client[v1.PublishFollowUpRequest, v1.PublishFollowUpResponse]
+	changeFollowUp  *connect.Client[v1.ChangeFollowUpRequest, v1.ChangeFollowUpResponse]
+	listFollowUps   *connect.Client[v1.ListFollowUpsRequest, v1.ListFollowUpsResponse]
 	forwardMessages *connect.Client[v1.ForwardMessagesRequest, v1.ForwardMessagesResponse]
 	setMessageMark  *connect.Client[v1.SetMessageMarkRequest, v1.SetMessageMarkResponse]
 	chatState       *connect.Client[v1.ChatStateRequest, v1.ChatStateResponse]
@@ -175,6 +211,21 @@ type workspaceServiceClient struct {
 	listMemories    *connect.Client[v1.ListMemoriesRequest, v1.ListMemoriesResponse]
 	setMemory       *connect.Client[v1.SetMemoryRequest, v1.SetMemoryResponse]
 	readTaskMemory  *connect.Client[v1.ReadTaskMemoryRequest, v1.ReadTaskMemoryResponse]
+}
+
+// PublishFollowUp calls api.v1.WorkspaceService.PublishFollowUp.
+func (c *workspaceServiceClient) PublishFollowUp(ctx context.Context, req *connect.Request[v1.PublishFollowUpRequest]) (*connect.Response[v1.PublishFollowUpResponse], error) {
+	return c.publishFollowUp.CallUnary(ctx, req)
+}
+
+// ChangeFollowUp calls api.v1.WorkspaceService.ChangeFollowUp.
+func (c *workspaceServiceClient) ChangeFollowUp(ctx context.Context, req *connect.Request[v1.ChangeFollowUpRequest]) (*connect.Response[v1.ChangeFollowUpResponse], error) {
+	return c.changeFollowUp.CallUnary(ctx, req)
+}
+
+// ListFollowUps calls api.v1.WorkspaceService.ListFollowUps.
+func (c *workspaceServiceClient) ListFollowUps(ctx context.Context, req *connect.Request[v1.ListFollowUpsRequest]) (*connect.Response[v1.ListFollowUpsResponse], error) {
+	return c.listFollowUps.CallUnary(ctx, req)
 }
 
 // ForwardMessages calls api.v1.WorkspaceService.ForwardMessages.
@@ -229,6 +280,12 @@ func (c *workspaceServiceClient) ReadTaskMemory(ctx context.Context, req *connec
 
 // WorkspaceServiceHandler is an implementation of the api.v1.WorkspaceService service.
 type WorkspaceServiceHandler interface {
+	// Publish a reviewed, successful task as an owner reply to its original message.
+	PublishFollowUp(context.Context, *connect.Request[v1.PublishFollowUpRequest]) (*connect.Response[v1.PublishFollowUpResponse], error)
+	// Create or update a private follow-up at an expected version.
+	ChangeFollowUp(context.Context, *connect.Request[v1.ChangeFollowUpRequest]) (*connect.Response[v1.ChangeFollowUpResponse], error)
+	// Read personal follow-ups without marking their sources as read.
+	ListFollowUps(context.Context, *connect.Request[v1.ListFollowUpsRequest]) (*connect.Response[v1.ListFollowUpsResponse], error)
 	// Forward visible text as independent copies or a digest. Retry with the same batch ID.
 	ForwardMessages(context.Context, *connect.Request[v1.ForwardMessagesRequest]) (*connect.Response[v1.ForwardMessagesResponse], error)
 	// Change one personal mark without retaining message content.
@@ -258,6 +315,24 @@ type WorkspaceServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewWorkspaceServiceHandler(svc WorkspaceServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	workspaceServiceMethods := v1.File_api_v1_workspace_service_proto.Services().ByName("WorkspaceService").Methods()
+	workspaceServicePublishFollowUpHandler := connect.NewUnaryHandler(
+		WorkspaceServicePublishFollowUpProcedure,
+		svc.PublishFollowUp,
+		connect.WithSchema(workspaceServiceMethods.ByName("PublishFollowUp")),
+		connect.WithHandlerOptions(opts...),
+	)
+	workspaceServiceChangeFollowUpHandler := connect.NewUnaryHandler(
+		WorkspaceServiceChangeFollowUpProcedure,
+		svc.ChangeFollowUp,
+		connect.WithSchema(workspaceServiceMethods.ByName("ChangeFollowUp")),
+		connect.WithHandlerOptions(opts...),
+	)
+	workspaceServiceListFollowUpsHandler := connect.NewUnaryHandler(
+		WorkspaceServiceListFollowUpsProcedure,
+		svc.ListFollowUps,
+		connect.WithSchema(workspaceServiceMethods.ByName("ListFollowUps")),
+		connect.WithHandlerOptions(opts...),
+	)
 	workspaceServiceForwardMessagesHandler := connect.NewUnaryHandler(
 		WorkspaceServiceForwardMessagesProcedure,
 		svc.ForwardMessages,
@@ -320,6 +395,12 @@ func NewWorkspaceServiceHandler(svc WorkspaceServiceHandler, opts ...connect.Han
 	)
 	return "/api.v1.WorkspaceService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case WorkspaceServicePublishFollowUpProcedure:
+			workspaceServicePublishFollowUpHandler.ServeHTTP(w, r)
+		case WorkspaceServiceChangeFollowUpProcedure:
+			workspaceServiceChangeFollowUpHandler.ServeHTTP(w, r)
+		case WorkspaceServiceListFollowUpsProcedure:
+			workspaceServiceListFollowUpsHandler.ServeHTTP(w, r)
 		case WorkspaceServiceForwardMessagesProcedure:
 			workspaceServiceForwardMessagesHandler.ServeHTTP(w, r)
 		case WorkspaceServiceSetMessageMarkProcedure:
@@ -348,6 +429,18 @@ func NewWorkspaceServiceHandler(svc WorkspaceServiceHandler, opts ...connect.Han
 
 // UnimplementedWorkspaceServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedWorkspaceServiceHandler struct{}
+
+func (UnimplementedWorkspaceServiceHandler) PublishFollowUp(context.Context, *connect.Request[v1.PublishFollowUpRequest]) (*connect.Response[v1.PublishFollowUpResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.WorkspaceService.PublishFollowUp is not implemented"))
+}
+
+func (UnimplementedWorkspaceServiceHandler) ChangeFollowUp(context.Context, *connect.Request[v1.ChangeFollowUpRequest]) (*connect.Response[v1.ChangeFollowUpResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.WorkspaceService.ChangeFollowUp is not implemented"))
+}
+
+func (UnimplementedWorkspaceServiceHandler) ListFollowUps(context.Context, *connect.Request[v1.ListFollowUpsRequest]) (*connect.Response[v1.ListFollowUpsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.WorkspaceService.ListFollowUps is not implemented"))
+}
 
 func (UnimplementedWorkspaceServiceHandler) ForwardMessages(context.Context, *connect.Request[v1.ForwardMessagesRequest]) (*connect.Response[v1.ForwardMessagesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.WorkspaceService.ForwardMessages is not implemented"))
