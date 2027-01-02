@@ -37,7 +37,15 @@ type FindSourcesRequest struct {
 	// Root and replies. Scope this to a conversation to avoid ID collisions.
 	ThreadRootId int64 `protobuf:"varint,5,opt,name=thread_root_id,json=threadRootId,proto3" json:"thread_root_id,omitempty"`
 	// Return an extractive digest of unread messages with references.
-	UnreadOnly    bool `protobuf:"varint,6,opt,name=unread_only,json=unreadOnly,proto3" json:"unread_only,omitempty"`
+	UnreadOnly bool `protobuf:"varint,6,opt,name=unread_only,json=unreadOnly,proto3" json:"unread_only,omitempty"`
+	// Inclusive lower bound in Unix milliseconds. Zero disables the bound.
+	FromAt int64 `protobuf:"varint,7,opt,name=from_at,json=fromAt,proto3" json:"from_at,omitempty"`
+	// Exclusive upper bound in Unix milliseconds. Zero disables the bound.
+	UntilAt int64 `protobuf:"varint,8,opt,name=until_at,json=untilAt,proto3" json:"until_at,omitempty"`
+	// Exclusive message cursor within the selected conversation.
+	BeforeId int64 `protobuf:"varint,9,opt,name=before_id,json=beforeId,proto3" json:"before_id,omitempty"`
+	// Optional personal list or media filter.
+	View          string `protobuf:"bytes,10,opt,name=view,proto3" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -114,6 +122,34 @@ func (x *FindSourcesRequest) GetUnreadOnly() bool {
 	return false
 }
 
+func (x *FindSourcesRequest) GetFromAt() int64 {
+	if x != nil {
+		return x.FromAt
+	}
+	return 0
+}
+
+func (x *FindSourcesRequest) GetUntilAt() int64 {
+	if x != nil {
+		return x.UntilAt
+	}
+	return 0
+}
+
+func (x *FindSourcesRequest) GetBeforeId() int64 {
+	if x != nil {
+		return x.BeforeId
+	}
+	return 0
+}
+
+func (x *FindSourcesRequest) GetView() string {
+	if x != nil {
+		return x.View
+	}
+	return ""
+}
+
 // SourceHit is ephemeral. Recheck access on navigation and discard on changes.
 type SourceHit struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -130,7 +166,9 @@ type SourceHit struct {
 	// True for a file name.
 	File bool `protobuf:"varint,6,opt,name=file,proto3" json:"file,omitempty"`
 	// Message time in Unix milliseconds.
-	CreatedAt     int64 `protobuf:"varint,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	CreatedAt int64 `protobuf:"varint,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	// Original message type.
+	MessageType   int32 `protobuf:"varint,8,opt,name=message_type,json=messageType,proto3" json:"message_type,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -214,13 +252,22 @@ func (x *SourceHit) GetCreatedAt() int64 {
 	return 0
 }
 
+func (x *SourceHit) GetMessageType() int32 {
+	if x != nil {
+		return x.MessageType
+	}
+	return 0
+}
+
 // FindSourcesResponse contains at most 50 excerpts, newest first.
 type FindSourcesResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Each item has its own citation.
 	Hits []*SourceHit `protobuf:"bytes,1,rep,name=hits,proto3" json:"hits,omitempty"`
 	// A conversation, history or result limit was reached.
-	Truncated     bool `protobuf:"varint,2,opt,name=truncated,proto3" json:"truncated,omitempty"`
+	Truncated bool `protobuf:"varint,2,opt,name=truncated,proto3" json:"truncated,omitempty"`
+	// Exclusive history cursor for a single conversation.
+	NextBeforeId  int64 `protobuf:"varint,3,opt,name=next_before_id,json=nextBeforeId,proto3" json:"next_before_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -267,6 +314,13 @@ func (x *FindSourcesResponse) GetTruncated() bool {
 		return x.Truncated
 	}
 	return false
+}
+
+func (x *FindSourcesResponse) GetNextBeforeId() int64 {
+	if x != nil {
+		return x.NextBeforeId
+	}
+	return 0
 }
 
 // ListRevisionsRequest selects an owner-visible task.
@@ -837,11 +891,624 @@ func (x *ReadTaskMemoryResponse) GetText() string {
 	return ""
 }
 
+// ForwardMessagesRequest supplies the authenticated operation parameters.
+type ForwardMessagesRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// conversation id.
+	ConversationId int64 `protobuf:"varint,1,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
+	// message ids.
+	MessageIds []int64 `protobuf:"varint,2,rep,packed,name=message_ids,json=messageIds,proto3" json:"message_ids,omitempty"`
+	// destination id.
+	DestinationId int64 `protobuf:"varint,3,opt,name=destination_id,json=destinationId,proto3" json:"destination_id,omitempty"`
+	// First client message ID. Reserve 20 consecutive IDs and reuse the same batch on retry.
+	BatchId int64 `protobuf:"varint,4,opt,name=batch_id,json=batchId,proto3" json:"batch_id,omitempty"`
+	// Send one combined plain-text message in source order.
+	Merge         bool `protobuf:"varint,5,opt,name=merge,proto3" json:"merge,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ForwardMessagesRequest) Reset() {
+	*x = ForwardMessagesRequest{}
+	mi := &file_api_v1_workspace_service_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ForwardMessagesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ForwardMessagesRequest) ProtoMessage() {}
+
+func (x *ForwardMessagesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_v1_workspace_service_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ForwardMessagesRequest.ProtoReflect.Descriptor instead.
+func (*ForwardMessagesRequest) Descriptor() ([]byte, []int) {
+	return file_api_v1_workspace_service_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ForwardMessagesRequest) GetConversationId() int64 {
+	if x != nil {
+		return x.ConversationId
+	}
+	return 0
+}
+
+func (x *ForwardMessagesRequest) GetMessageIds() []int64 {
+	if x != nil {
+		return x.MessageIds
+	}
+	return nil
+}
+
+func (x *ForwardMessagesRequest) GetDestinationId() int64 {
+	if x != nil {
+		return x.DestinationId
+	}
+	return 0
+}
+
+func (x *ForwardMessagesRequest) GetBatchId() int64 {
+	if x != nil {
+		return x.BatchId
+	}
+	return 0
+}
+
+func (x *ForwardMessagesRequest) GetMerge() bool {
+	if x != nil {
+		return x.Merge
+	}
+	return false
+}
+
+// ForwardMessagesResponse contains the result of the operation.
+type ForwardMessagesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// message ids.
+	MessageIds    []int64 `protobuf:"varint,1,rep,packed,name=message_ids,json=messageIds,proto3" json:"message_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ForwardMessagesResponse) Reset() {
+	*x = ForwardMessagesResponse{}
+	mi := &file_api_v1_workspace_service_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ForwardMessagesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ForwardMessagesResponse) ProtoMessage() {}
+
+func (x *ForwardMessagesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_v1_workspace_service_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ForwardMessagesResponse.ProtoReflect.Descriptor instead.
+func (*ForwardMessagesResponse) Descriptor() ([]byte, []int) {
+	return file_api_v1_workspace_service_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *ForwardMessagesResponse) GetMessageIds() []int64 {
+	if x != nil {
+		return x.MessageIds
+	}
+	return nil
+}
+
+// SetMessageMarkRequest supplies the authenticated operation parameters.
+type SetMessageMarkRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// conversation id.
+	ConversationId int64 `protobuf:"varint,1,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
+	// message id.
+	MessageId int64 `protobuf:"varint,2,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
+	// kind.
+	Kind string `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`
+	// enabled.
+	Enabled       bool `protobuf:"varint,4,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetMessageMarkRequest) Reset() {
+	*x = SetMessageMarkRequest{}
+	mi := &file_api_v1_workspace_service_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetMessageMarkRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetMessageMarkRequest) ProtoMessage() {}
+
+func (x *SetMessageMarkRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_v1_workspace_service_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetMessageMarkRequest.ProtoReflect.Descriptor instead.
+func (*SetMessageMarkRequest) Descriptor() ([]byte, []int) {
+	return file_api_v1_workspace_service_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *SetMessageMarkRequest) GetConversationId() int64 {
+	if x != nil {
+		return x.ConversationId
+	}
+	return 0
+}
+
+func (x *SetMessageMarkRequest) GetMessageId() int64 {
+	if x != nil {
+		return x.MessageId
+	}
+	return 0
+}
+
+func (x *SetMessageMarkRequest) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *SetMessageMarkRequest) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+// SetMessageMarkResponse contains the result of the operation.
+type SetMessageMarkResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetMessageMarkResponse) Reset() {
+	*x = SetMessageMarkResponse{}
+	mi := &file_api_v1_workspace_service_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetMessageMarkResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetMessageMarkResponse) ProtoMessage() {}
+
+func (x *SetMessageMarkResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_v1_workspace_service_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetMessageMarkResponse.ProtoReflect.Descriptor instead.
+func (*SetMessageMarkResponse) Descriptor() ([]byte, []int) {
+	return file_api_v1_workspace_service_proto_rawDescGZIP(), []int{16}
+}
+
+// ChatStateRequest supplies the authenticated operation parameters.
+type ChatStateRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// conversation id.
+	ConversationId int64 `protobuf:"varint,1,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
+	// thread root id.
+	ThreadRootId int64 `protobuf:"varint,2,opt,name=thread_root_id,json=threadRootId,proto3" json:"thread_root_id,omitempty"`
+	// Omit to read, or supply plain text to replace. An empty string clears the draft.
+	Draft *string `protobuf:"bytes,3,opt,name=draft,proto3,oneof" json:"draft,omitempty"`
+	// anchor id.
+	AnchorId int64 `protobuf:"varint,4,opt,name=anchor_id,json=anchorId,proto3" json:"anchor_id,omitempty"`
+	// Expected revision for writes. Zero creates the first revision.
+	Version       int64 `protobuf:"varint,5,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChatStateRequest) Reset() {
+	*x = ChatStateRequest{}
+	mi := &file_api_v1_workspace_service_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChatStateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChatStateRequest) ProtoMessage() {}
+
+func (x *ChatStateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_v1_workspace_service_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChatStateRequest.ProtoReflect.Descriptor instead.
+func (*ChatStateRequest) Descriptor() ([]byte, []int) {
+	return file_api_v1_workspace_service_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *ChatStateRequest) GetConversationId() int64 {
+	if x != nil {
+		return x.ConversationId
+	}
+	return 0
+}
+
+func (x *ChatStateRequest) GetThreadRootId() int64 {
+	if x != nil {
+		return x.ThreadRootId
+	}
+	return 0
+}
+
+func (x *ChatStateRequest) GetDraft() string {
+	if x != nil && x.Draft != nil {
+		return *x.Draft
+	}
+	return ""
+}
+
+func (x *ChatStateRequest) GetAnchorId() int64 {
+	if x != nil {
+		return x.AnchorId
+	}
+	return 0
+}
+
+func (x *ChatStateRequest) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+// ChatStateResponse contains the result of the operation.
+type ChatStateResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// draft.
+	Draft string `protobuf:"bytes,1,opt,name=draft,proto3" json:"draft,omitempty"`
+	// anchor id.
+	AnchorId int64 `protobuf:"varint,2,opt,name=anchor_id,json=anchorId,proto3" json:"anchor_id,omitempty"`
+	// version.
+	Version int64 `protobuf:"varint,3,opt,name=version,proto3" json:"version,omitempty"`
+	// A stale writer receives the current state without changing it.
+	Conflict      bool `protobuf:"varint,4,opt,name=conflict,proto3" json:"conflict,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChatStateResponse) Reset() {
+	*x = ChatStateResponse{}
+	mi := &file_api_v1_workspace_service_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChatStateResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChatStateResponse) ProtoMessage() {}
+
+func (x *ChatStateResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_v1_workspace_service_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChatStateResponse.ProtoReflect.Descriptor instead.
+func (*ChatStateResponse) Descriptor() ([]byte, []int) {
+	return file_api_v1_workspace_service_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *ChatStateResponse) GetDraft() string {
+	if x != nil {
+		return x.Draft
+	}
+	return ""
+}
+
+func (x *ChatStateResponse) GetAnchorId() int64 {
+	if x != nil {
+		return x.AnchorId
+	}
+	return 0
+}
+
+func (x *ChatStateResponse) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *ChatStateResponse) GetConflict() bool {
+	if x != nil {
+		return x.Conflict
+	}
+	return false
+}
+
+// InboxSettingsRequest supplies the authenticated operation parameters.
+type InboxSettingsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// keywords.
+	Keywords *string `protobuf:"bytes,1,opt,name=keywords,proto3,oneof" json:"keywords,omitempty"`
+	// share presence.
+	SharePresence *bool `protobuf:"varint,2,opt,name=share_presence,json=sharePresence,proto3,oneof" json:"share_presence,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InboxSettingsRequest) Reset() {
+	*x = InboxSettingsRequest{}
+	mi := &file_api_v1_workspace_service_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InboxSettingsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InboxSettingsRequest) ProtoMessage() {}
+
+func (x *InboxSettingsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_v1_workspace_service_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InboxSettingsRequest.ProtoReflect.Descriptor instead.
+func (*InboxSettingsRequest) Descriptor() ([]byte, []int) {
+	return file_api_v1_workspace_service_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *InboxSettingsRequest) GetKeywords() string {
+	if x != nil && x.Keywords != nil {
+		return *x.Keywords
+	}
+	return ""
+}
+
+func (x *InboxSettingsRequest) GetSharePresence() bool {
+	if x != nil && x.SharePresence != nil {
+		return *x.SharePresence
+	}
+	return false
+}
+
+// InboxSettingsResponse contains the result of the operation.
+type InboxSettingsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// keywords.
+	Keywords string `protobuf:"bytes,1,opt,name=keywords,proto3" json:"keywords,omitempty"`
+	// share presence.
+	SharePresence bool `protobuf:"varint,2,opt,name=share_presence,json=sharePresence,proto3" json:"share_presence,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InboxSettingsResponse) Reset() {
+	*x = InboxSettingsResponse{}
+	mi := &file_api_v1_workspace_service_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InboxSettingsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InboxSettingsResponse) ProtoMessage() {}
+
+func (x *InboxSettingsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_v1_workspace_service_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InboxSettingsResponse.ProtoReflect.Descriptor instead.
+func (*InboxSettingsResponse) Descriptor() ([]byte, []int) {
+	return file_api_v1_workspace_service_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *InboxSettingsResponse) GetKeywords() string {
+	if x != nil {
+		return x.Keywords
+	}
+	return ""
+}
+
+func (x *InboxSettingsResponse) GetSharePresence() bool {
+	if x != nil {
+		return x.SharePresence
+	}
+	return false
+}
+
+// GetPresenceRequest supplies the authenticated operation parameters.
+type GetPresenceRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// user id.
+	UserId        int32 `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPresenceRequest) Reset() {
+	*x = GetPresenceRequest{}
+	mi := &file_api_v1_workspace_service_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPresenceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPresenceRequest) ProtoMessage() {}
+
+func (x *GetPresenceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_v1_workspace_service_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPresenceRequest.ProtoReflect.Descriptor instead.
+func (*GetPresenceRequest) Descriptor() ([]byte, []int) {
+	return file_api_v1_workspace_service_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *GetPresenceRequest) GetUserId() int32 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+// GetPresenceResponse contains the result of the operation.
+type GetPresenceResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// visible.
+	Visible bool `protobuf:"varint,1,opt,name=visible,proto3" json:"visible,omitempty"`
+	// online.
+	Online bool `protobuf:"varint,2,opt,name=online,proto3" json:"online,omitempty"`
+	// last active at in Unix milliseconds.
+	LastActiveAt  int64 `protobuf:"varint,3,opt,name=last_active_at,json=lastActiveAt,proto3" json:"last_active_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPresenceResponse) Reset() {
+	*x = GetPresenceResponse{}
+	mi := &file_api_v1_workspace_service_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPresenceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPresenceResponse) ProtoMessage() {}
+
+func (x *GetPresenceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_v1_workspace_service_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPresenceResponse.ProtoReflect.Descriptor instead.
+func (*GetPresenceResponse) Descriptor() ([]byte, []int) {
+	return file_api_v1_workspace_service_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *GetPresenceResponse) GetVisible() bool {
+	if x != nil {
+		return x.Visible
+	}
+	return false
+}
+
+func (x *GetPresenceResponse) GetOnline() bool {
+	if x != nil {
+		return x.Online
+	}
+	return false
+}
+
+func (x *GetPresenceResponse) GetLastActiveAt() int64 {
+	if x != nil {
+		return x.LastActiveAt
+	}
+	return 0
+}
+
 var File_api_v1_workspace_service_proto protoreflect.FileDescriptor
 
 const file_api_v1_workspace_service_proto_rawDesc = "" +
 	"\n" +
-	"\x1eapi/v1/workspace_service.proto\x12\x06api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x17shared/v1/options.proto\"\xea\x02\n" +
+	"\x1eapi/v1/workspace_service.proto\x12\x06api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x17shared/v1/options.proto\"\xb2\x06\n" +
 	"\x12FindSourcesRequest\x12\"\n" +
 	"\x05query\x18\x01 \x01(\tB\f\xbaH\x05r\x03\x18\x80\x01\x90\xb5\x18\x01R\x05query\x120\n" +
 	"\x0fconversation_id\x18\x02 \x01(\x03B\a\xbaH\x04\"\x02(\x00R\x0econversationId\x12$\n" +
@@ -850,8 +1517,15 @@ const file_api_v1_workspace_service_proto_rawDesc = "" +
 	"files_only\x18\x04 \x01(\bR\tfilesOnly\x12-\n" +
 	"\x0ethread_root_id\x18\x05 \x01(\x03B\a\xbaH\x04\"\x02(\x00R\fthreadRootId\x12\x1f\n" +
 	"\vunread_only\x18\x06 \x01(\bR\n" +
-	"unreadOnly:i\xbaHf\x1ad\n" +
-	"\fthread.scope\x12\x1eThread requires a conversation\x1a4this.thread_root_id == 0 || this.conversation_id > 0\"\xe9\x01\n" +
+	"unreadOnly\x12 \n" +
+	"\afrom_at\x18\a \x01(\x03B\a\xbaH\x04\"\x02(\x00R\x06fromAt\x12\"\n" +
+	"\buntil_at\x18\b \x01(\x03B\a\xbaH\x04\"\x02(\x00R\auntilAt\x12$\n" +
+	"\tbefore_id\x18\t \x01(\x03B\a\xbaH\x04\"\x02(\x00R\bbeforeId\x12j\n" +
+	"\x04view\x18\n" +
+	" \x01(\tBV\xbaHSrQR\x00R\x05savedR\x03pinR\x05laterR\x05mediaR\x05imageR\x05videoR\x05audioR\x04fileR\bmentionsR\x05inboxR\athreadsR\x04view:\xd8\x02\xbaH\xd4\x02\x1a\xeb\x01\n" +
+	"\n" +
+	"find.range\x12SUse an ordered half-open time range and scope history cursors and threads to a chat\x1a\x87\x01(this.until_at == 0 || this.until_at > this.from_at) && ((this.before_id == 0 && this.thread_root_id == 0) || this.conversation_id > 0)\x1ad\n" +
+	"\fthread.scope\x12\x1eThread requires a conversation\x1a4this.thread_root_id == 0 || this.conversation_id > 0\"\x8c\x02\n" +
 	"\tSourceHit\x12'\n" +
 	"\x0fconversation_id\x18\x01 \x01(\x03R\x0econversationId\x12\x1d\n" +
 	"\n" +
@@ -861,10 +1535,12 @@ const file_api_v1_workspace_service_proto_rawDesc = "" +
 	"\aexcerpt\x18\x05 \x01(\tB\x04\x90\xb5\x18\x01R\aexcerpt\x12\x12\n" +
 	"\x04file\x18\x06 \x01(\bR\x04file\x12\x1d\n" +
 	"\n" +
-	"created_at\x18\a \x01(\x03R\tcreatedAt\"Z\n" +
+	"created_at\x18\a \x01(\x03R\tcreatedAt\x12!\n" +
+	"\fmessage_type\x18\b \x01(\x05R\vmessageType\"\x80\x01\n" +
 	"\x13FindSourcesResponse\x12%\n" +
 	"\x04hits\x18\x01 \x03(\v2\x11.api.v1.SourceHitR\x04hits\x12\x1c\n" +
-	"\ttruncated\x18\x02 \x01(\bR\ttruncated\"8\n" +
+	"\ttruncated\x18\x02 \x01(\bR\ttruncated\x12$\n" +
+	"\x0enext_before_id\x18\x03 \x01(\x03R\fnextBeforeId\"8\n" +
 	"\x14ListRevisionsRequest\x12 \n" +
 	"\atask_id\x18\x01 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\x06taskId\"\x97\x01\n" +
 	"\rDraftRevision\x12\x18\n" +
@@ -897,8 +1573,56 @@ const file_api_v1_workspace_service_proto_rawDesc = "" +
 	"\x15ReadTaskMemoryRequest\x12 \n" +
 	"\atask_id\x18\x01 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\x06taskId\"2\n" +
 	"\x16ReadTaskMemoryResponse\x12\x18\n" +
-	"\x04text\x18\x01 \x01(\tB\x04\x90\xb5\x18\x01R\x04text2\xa4\x03\n" +
-	"\x10WorkspaceService\x12L\n" +
+	"\x04text\x18\x01 \x01(\tB\x04\x90\xb5\x18\x01R\x04text\"\xf3\x01\n" +
+	"\x16ForwardMessagesRequest\x120\n" +
+	"\x0fconversation_id\x18\x01 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\x0econversationId\x123\n" +
+	"\vmessage_ids\x18\x02 \x03(\x03B\x12\xbaH\x0f\x92\x01\f\b\x01\x10\x14\x18\x01\"\x04\"\x02 \x00R\n" +
+	"messageIds\x12.\n" +
+	"\x0edestination_id\x18\x03 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\rdestinationId\x12,\n" +
+	"\bbatch_id\x18\x04 \x01(\x03B\x11\xbaH\x0e\"\f\x18\xeb\xff\xff\xff\xff\xff\xff\xff\x7f \x00R\abatchId\x12\x14\n" +
+	"\x05merge\x18\x05 \x01(\bR\x05merge\":\n" +
+	"\x17ForwardMessagesResponse\x12\x1f\n" +
+	"\vmessage_ids\x18\x01 \x03(\x03R\n" +
+	"messageIds\"\xb9\x01\n" +
+	"\x15SetMessageMarkRequest\x120\n" +
+	"\x0fconversation_id\x18\x01 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\x0econversationId\x12&\n" +
+	"\n" +
+	"message_id\x18\x02 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\tmessageId\x12,\n" +
+	"\x04kind\x18\x03 \x01(\tB\x18\xbaH\x15r\x13R\x05savedR\x03pinR\x05laterR\x04kind\x12\x18\n" +
+	"\aenabled\x18\x04 \x01(\bR\aenabled\"\x18\n" +
+	"\x16SetMessageMarkResponse\"\xef\x01\n" +
+	"\x10ChatStateRequest\x120\n" +
+	"\x0fconversation_id\x18\x01 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\x0econversationId\x12-\n" +
+	"\x0ethread_root_id\x18\x02 \x01(\x03B\a\xbaH\x04\"\x02(\x00R\fthreadRootId\x12'\n" +
+	"\x05draft\x18\x03 \x01(\tB\f\xbaH\x05r\x03\x18\x90N\x90\xb5\x18\x01H\x00R\x05draft\x88\x01\x01\x12$\n" +
+	"\tanchor_id\x18\x04 \x01(\x03B\a\xbaH\x04\"\x02(\x00R\banchorId\x12!\n" +
+	"\aversion\x18\x05 \x01(\x03B\a\xbaH\x04\"\x02(\x00R\aversionB\b\n" +
+	"\x06_draft\"\x82\x01\n" +
+	"\x11ChatStateResponse\x12\x1a\n" +
+	"\x05draft\x18\x01 \x01(\tB\x04\x90\xb5\x18\x01R\x05draft\x12\x1b\n" +
+	"\tanchor_id\x18\x02 \x01(\x03R\banchorId\x12\x18\n" +
+	"\aversion\x18\x03 \x01(\x03R\aversion\x12\x1a\n" +
+	"\bconflict\x18\x04 \x01(\bR\bconflict\"\x91\x01\n" +
+	"\x14InboxSettingsRequest\x12-\n" +
+	"\bkeywords\x18\x01 \x01(\tB\f\xbaH\x05r\x03\x18\x80\x02\x90\xb5\x18\x01H\x00R\bkeywords\x88\x01\x01\x12*\n" +
+	"\x0eshare_presence\x18\x02 \x01(\bH\x01R\rsharePresence\x88\x01\x01B\v\n" +
+	"\t_keywordsB\x11\n" +
+	"\x0f_share_presence\"`\n" +
+	"\x15InboxSettingsResponse\x12 \n" +
+	"\bkeywords\x18\x01 \x01(\tB\x04\x90\xb5\x18\x01R\bkeywords\x12%\n" +
+	"\x0eshare_presence\x18\x02 \x01(\bR\rsharePresence\"6\n" +
+	"\x12GetPresenceRequest\x12 \n" +
+	"\auser_id\x18\x01 \x01(\x05B\a\xbaH\x04\x1a\x02 \x00R\x06userId\"m\n" +
+	"\x13GetPresenceResponse\x12\x18\n" +
+	"\avisible\x18\x01 \x01(\bR\avisible\x12\x16\n" +
+	"\x06online\x18\x02 \x01(\bR\x06online\x12$\n" +
+	"\x0elast_active_at\x18\x03 \x01(\x03R\flastActiveAt2\xbf\x06\n" +
+	"\x10WorkspaceService\x12X\n" +
+	"\x0fForwardMessages\x12\x1e.api.v1.ForwardMessagesRequest\x1a\x1f.api.v1.ForwardMessagesResponse\"\x04\xa0\xb5\x18\x01\x12U\n" +
+	"\x0eSetMessageMark\x12\x1d.api.v1.SetMessageMarkRequest\x1a\x1e.api.v1.SetMessageMarkResponse\"\x04\xa0\xb5\x18\x01\x12F\n" +
+	"\tChatState\x12\x18.api.v1.ChatStateRequest\x1a\x19.api.v1.ChatStateResponse\"\x04\xa0\xb5\x18\x01\x12R\n" +
+	"\rInboxSettings\x12\x1c.api.v1.InboxSettingsRequest\x1a\x1d.api.v1.InboxSettingsResponse\"\x04\xa0\xb5\x18\x01\x12L\n" +
+	"\vGetPresence\x12\x1a.api.v1.GetPresenceRequest\x1a\x1b.api.v1.GetPresenceResponse\"\x04\xa0\xb5\x18\x01\x12L\n" +
 	"\vFindSources\x12\x1a.api.v1.FindSourcesRequest\x1a\x1b.api.v1.FindSourcesResponse\"\x04\xa0\xb5\x18\x01\x12R\n" +
 	"\rListRevisions\x12\x1c.api.v1.ListRevisionsRequest\x1a\x1d.api.v1.ListRevisionsResponse\"\x04\xa0\xb5\x18\x01\x12O\n" +
 	"\fListMemories\x12\x1b.api.v1.ListMemoriesRequest\x1a\x1c.api.v1.ListMemoriesResponse\"\x04\xa0\xb5\x18\x01\x12F\n" +
@@ -919,38 +1643,58 @@ func file_api_v1_workspace_service_proto_rawDescGZIP() []byte {
 	return file_api_v1_workspace_service_proto_rawDescData
 }
 
-var file_api_v1_workspace_service_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_api_v1_workspace_service_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_api_v1_workspace_service_proto_goTypes = []any{
-	(*FindSourcesRequest)(nil),     // 0: api.v1.FindSourcesRequest
-	(*SourceHit)(nil),              // 1: api.v1.SourceHit
-	(*FindSourcesResponse)(nil),    // 2: api.v1.FindSourcesResponse
-	(*ListRevisionsRequest)(nil),   // 3: api.v1.ListRevisionsRequest
-	(*DraftRevision)(nil),          // 4: api.v1.DraftRevision
-	(*ListRevisionsResponse)(nil),  // 5: api.v1.ListRevisionsResponse
-	(*ListMemoriesRequest)(nil),    // 6: api.v1.ListMemoriesRequest
-	(*ScopedMemory)(nil),           // 7: api.v1.ScopedMemory
-	(*ListMemoriesResponse)(nil),   // 8: api.v1.ListMemoriesResponse
-	(*SetMemoryRequest)(nil),       // 9: api.v1.SetMemoryRequest
-	(*SetMemoryResponse)(nil),      // 10: api.v1.SetMemoryResponse
-	(*ReadTaskMemoryRequest)(nil),  // 11: api.v1.ReadTaskMemoryRequest
-	(*ReadTaskMemoryResponse)(nil), // 12: api.v1.ReadTaskMemoryResponse
+	(*FindSourcesRequest)(nil),      // 0: api.v1.FindSourcesRequest
+	(*SourceHit)(nil),               // 1: api.v1.SourceHit
+	(*FindSourcesResponse)(nil),     // 2: api.v1.FindSourcesResponse
+	(*ListRevisionsRequest)(nil),    // 3: api.v1.ListRevisionsRequest
+	(*DraftRevision)(nil),           // 4: api.v1.DraftRevision
+	(*ListRevisionsResponse)(nil),   // 5: api.v1.ListRevisionsResponse
+	(*ListMemoriesRequest)(nil),     // 6: api.v1.ListMemoriesRequest
+	(*ScopedMemory)(nil),            // 7: api.v1.ScopedMemory
+	(*ListMemoriesResponse)(nil),    // 8: api.v1.ListMemoriesResponse
+	(*SetMemoryRequest)(nil),        // 9: api.v1.SetMemoryRequest
+	(*SetMemoryResponse)(nil),       // 10: api.v1.SetMemoryResponse
+	(*ReadTaskMemoryRequest)(nil),   // 11: api.v1.ReadTaskMemoryRequest
+	(*ReadTaskMemoryResponse)(nil),  // 12: api.v1.ReadTaskMemoryResponse
+	(*ForwardMessagesRequest)(nil),  // 13: api.v1.ForwardMessagesRequest
+	(*ForwardMessagesResponse)(nil), // 14: api.v1.ForwardMessagesResponse
+	(*SetMessageMarkRequest)(nil),   // 15: api.v1.SetMessageMarkRequest
+	(*SetMessageMarkResponse)(nil),  // 16: api.v1.SetMessageMarkResponse
+	(*ChatStateRequest)(nil),        // 17: api.v1.ChatStateRequest
+	(*ChatStateResponse)(nil),       // 18: api.v1.ChatStateResponse
+	(*InboxSettingsRequest)(nil),    // 19: api.v1.InboxSettingsRequest
+	(*InboxSettingsResponse)(nil),   // 20: api.v1.InboxSettingsResponse
+	(*GetPresenceRequest)(nil),      // 21: api.v1.GetPresenceRequest
+	(*GetPresenceResponse)(nil),     // 22: api.v1.GetPresenceResponse
 }
 var file_api_v1_workspace_service_proto_depIdxs = []int32{
 	1,  // 0: api.v1.FindSourcesResponse.hits:type_name -> api.v1.SourceHit
 	4,  // 1: api.v1.ListRevisionsResponse.revisions:type_name -> api.v1.DraftRevision
 	7,  // 2: api.v1.ListMemoriesResponse.memories:type_name -> api.v1.ScopedMemory
-	0,  // 3: api.v1.WorkspaceService.FindSources:input_type -> api.v1.FindSourcesRequest
-	3,  // 4: api.v1.WorkspaceService.ListRevisions:input_type -> api.v1.ListRevisionsRequest
-	6,  // 5: api.v1.WorkspaceService.ListMemories:input_type -> api.v1.ListMemoriesRequest
-	9,  // 6: api.v1.WorkspaceService.SetMemory:input_type -> api.v1.SetMemoryRequest
-	11, // 7: api.v1.WorkspaceService.ReadTaskMemory:input_type -> api.v1.ReadTaskMemoryRequest
-	2,  // 8: api.v1.WorkspaceService.FindSources:output_type -> api.v1.FindSourcesResponse
-	5,  // 9: api.v1.WorkspaceService.ListRevisions:output_type -> api.v1.ListRevisionsResponse
-	8,  // 10: api.v1.WorkspaceService.ListMemories:output_type -> api.v1.ListMemoriesResponse
-	10, // 11: api.v1.WorkspaceService.SetMemory:output_type -> api.v1.SetMemoryResponse
-	12, // 12: api.v1.WorkspaceService.ReadTaskMemory:output_type -> api.v1.ReadTaskMemoryResponse
-	8,  // [8:13] is the sub-list for method output_type
-	3,  // [3:8] is the sub-list for method input_type
+	13, // 3: api.v1.WorkspaceService.ForwardMessages:input_type -> api.v1.ForwardMessagesRequest
+	15, // 4: api.v1.WorkspaceService.SetMessageMark:input_type -> api.v1.SetMessageMarkRequest
+	17, // 5: api.v1.WorkspaceService.ChatState:input_type -> api.v1.ChatStateRequest
+	19, // 6: api.v1.WorkspaceService.InboxSettings:input_type -> api.v1.InboxSettingsRequest
+	21, // 7: api.v1.WorkspaceService.GetPresence:input_type -> api.v1.GetPresenceRequest
+	0,  // 8: api.v1.WorkspaceService.FindSources:input_type -> api.v1.FindSourcesRequest
+	3,  // 9: api.v1.WorkspaceService.ListRevisions:input_type -> api.v1.ListRevisionsRequest
+	6,  // 10: api.v1.WorkspaceService.ListMemories:input_type -> api.v1.ListMemoriesRequest
+	9,  // 11: api.v1.WorkspaceService.SetMemory:input_type -> api.v1.SetMemoryRequest
+	11, // 12: api.v1.WorkspaceService.ReadTaskMemory:input_type -> api.v1.ReadTaskMemoryRequest
+	14, // 13: api.v1.WorkspaceService.ForwardMessages:output_type -> api.v1.ForwardMessagesResponse
+	16, // 14: api.v1.WorkspaceService.SetMessageMark:output_type -> api.v1.SetMessageMarkResponse
+	18, // 15: api.v1.WorkspaceService.ChatState:output_type -> api.v1.ChatStateResponse
+	20, // 16: api.v1.WorkspaceService.InboxSettings:output_type -> api.v1.InboxSettingsResponse
+	22, // 17: api.v1.WorkspaceService.GetPresence:output_type -> api.v1.GetPresenceResponse
+	2,  // 18: api.v1.WorkspaceService.FindSources:output_type -> api.v1.FindSourcesResponse
+	5,  // 19: api.v1.WorkspaceService.ListRevisions:output_type -> api.v1.ListRevisionsResponse
+	8,  // 20: api.v1.WorkspaceService.ListMemories:output_type -> api.v1.ListMemoriesResponse
+	10, // 21: api.v1.WorkspaceService.SetMemory:output_type -> api.v1.SetMemoryResponse
+	12, // 22: api.v1.WorkspaceService.ReadTaskMemory:output_type -> api.v1.ReadTaskMemoryResponse
+	13, // [13:23] is the sub-list for method output_type
+	3,  // [3:13] is the sub-list for method input_type
 	3,  // [3:3] is the sub-list for extension type_name
 	3,  // [3:3] is the sub-list for extension extendee
 	0,  // [0:3] is the sub-list for field type_name
@@ -961,13 +1705,15 @@ func file_api_v1_workspace_service_proto_init() {
 	if File_api_v1_workspace_service_proto != nil {
 		return
 	}
+	file_api_v1_workspace_service_proto_msgTypes[17].OneofWrappers = []any{}
+	file_api_v1_workspace_service_proto_msgTypes[19].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_v1_workspace_service_proto_rawDesc), len(file_api_v1_workspace_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   13,
+			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

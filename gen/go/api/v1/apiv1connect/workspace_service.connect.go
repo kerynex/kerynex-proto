@@ -33,6 +33,21 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// WorkspaceServiceForwardMessagesProcedure is the fully-qualified name of the WorkspaceService's
+	// ForwardMessages RPC.
+	WorkspaceServiceForwardMessagesProcedure = "/api.v1.WorkspaceService/ForwardMessages"
+	// WorkspaceServiceSetMessageMarkProcedure is the fully-qualified name of the WorkspaceService's
+	// SetMessageMark RPC.
+	WorkspaceServiceSetMessageMarkProcedure = "/api.v1.WorkspaceService/SetMessageMark"
+	// WorkspaceServiceChatStateProcedure is the fully-qualified name of the WorkspaceService's
+	// ChatState RPC.
+	WorkspaceServiceChatStateProcedure = "/api.v1.WorkspaceService/ChatState"
+	// WorkspaceServiceInboxSettingsProcedure is the fully-qualified name of the WorkspaceService's
+	// InboxSettings RPC.
+	WorkspaceServiceInboxSettingsProcedure = "/api.v1.WorkspaceService/InboxSettings"
+	// WorkspaceServiceGetPresenceProcedure is the fully-qualified name of the WorkspaceService's
+	// GetPresence RPC.
+	WorkspaceServiceGetPresenceProcedure = "/api.v1.WorkspaceService/GetPresence"
 	// WorkspaceServiceFindSourcesProcedure is the fully-qualified name of the WorkspaceService's
 	// FindSources RPC.
 	WorkspaceServiceFindSourcesProcedure = "/api.v1.WorkspaceService/FindSources"
@@ -52,6 +67,16 @@ const (
 
 // WorkspaceServiceClient is a client for the api.v1.WorkspaceService service.
 type WorkspaceServiceClient interface {
+	// Forward visible text as independent copies or a digest. Retry with the same batch ID.
+	ForwardMessages(context.Context, *connect.Request[v1.ForwardMessagesRequest]) (*connect.Response[v1.ForwardMessagesResponse], error)
+	// Change one personal mark without retaining message content.
+	SetMessageMark(context.Context, *connect.Request[v1.SetMessageMarkRequest]) (*connect.Response[v1.SetMessageMarkResponse], error)
+	// Read a private draft and anchor, or replace both at an expected version.
+	ChatState(context.Context, *connect.Request[v1.ChatStateRequest]) (*connect.Response[v1.ChatStateResponse], error)
+	// Read or update personal notification keywords and presence visibility.
+	InboxSettings(context.Context, *connect.Request[v1.InboxSettingsRequest]) (*connect.Response[v1.InboxSettingsResponse], error)
+	// Read presence only for a mutually connected human sharing their status.
+	GetPresence(context.Context, *connect.Request[v1.GetPresenceRequest]) (*connect.Response[v1.GetPresenceResponse], error)
 	// Search a bounded window of visible messages. Never marks a conversation read.
 	FindSources(context.Context, *connect.Request[v1.FindSourcesRequest]) (*connect.Response[v1.FindSourcesResponse], error)
 	// Compare successive drafts of a single task while its source remains visible.
@@ -75,6 +100,36 @@ func NewWorkspaceServiceClient(httpClient connect.HTTPClient, baseURL string, op
 	baseURL = strings.TrimRight(baseURL, "/")
 	workspaceServiceMethods := v1.File_api_v1_workspace_service_proto.Services().ByName("WorkspaceService").Methods()
 	return &workspaceServiceClient{
+		forwardMessages: connect.NewClient[v1.ForwardMessagesRequest, v1.ForwardMessagesResponse](
+			httpClient,
+			baseURL+WorkspaceServiceForwardMessagesProcedure,
+			connect.WithSchema(workspaceServiceMethods.ByName("ForwardMessages")),
+			connect.WithClientOptions(opts...),
+		),
+		setMessageMark: connect.NewClient[v1.SetMessageMarkRequest, v1.SetMessageMarkResponse](
+			httpClient,
+			baseURL+WorkspaceServiceSetMessageMarkProcedure,
+			connect.WithSchema(workspaceServiceMethods.ByName("SetMessageMark")),
+			connect.WithClientOptions(opts...),
+		),
+		chatState: connect.NewClient[v1.ChatStateRequest, v1.ChatStateResponse](
+			httpClient,
+			baseURL+WorkspaceServiceChatStateProcedure,
+			connect.WithSchema(workspaceServiceMethods.ByName("ChatState")),
+			connect.WithClientOptions(opts...),
+		),
+		inboxSettings: connect.NewClient[v1.InboxSettingsRequest, v1.InboxSettingsResponse](
+			httpClient,
+			baseURL+WorkspaceServiceInboxSettingsProcedure,
+			connect.WithSchema(workspaceServiceMethods.ByName("InboxSettings")),
+			connect.WithClientOptions(opts...),
+		),
+		getPresence: connect.NewClient[v1.GetPresenceRequest, v1.GetPresenceResponse](
+			httpClient,
+			baseURL+WorkspaceServiceGetPresenceProcedure,
+			connect.WithSchema(workspaceServiceMethods.ByName("GetPresence")),
+			connect.WithClientOptions(opts...),
+		),
 		findSources: connect.NewClient[v1.FindSourcesRequest, v1.FindSourcesResponse](
 			httpClient,
 			baseURL+WorkspaceServiceFindSourcesProcedure,
@@ -110,11 +165,41 @@ func NewWorkspaceServiceClient(httpClient connect.HTTPClient, baseURL string, op
 
 // workspaceServiceClient implements WorkspaceServiceClient.
 type workspaceServiceClient struct {
-	findSources    *connect.Client[v1.FindSourcesRequest, v1.FindSourcesResponse]
-	listRevisions  *connect.Client[v1.ListRevisionsRequest, v1.ListRevisionsResponse]
-	listMemories   *connect.Client[v1.ListMemoriesRequest, v1.ListMemoriesResponse]
-	setMemory      *connect.Client[v1.SetMemoryRequest, v1.SetMemoryResponse]
-	readTaskMemory *connect.Client[v1.ReadTaskMemoryRequest, v1.ReadTaskMemoryResponse]
+	forwardMessages *connect.Client[v1.ForwardMessagesRequest, v1.ForwardMessagesResponse]
+	setMessageMark  *connect.Client[v1.SetMessageMarkRequest, v1.SetMessageMarkResponse]
+	chatState       *connect.Client[v1.ChatStateRequest, v1.ChatStateResponse]
+	inboxSettings   *connect.Client[v1.InboxSettingsRequest, v1.InboxSettingsResponse]
+	getPresence     *connect.Client[v1.GetPresenceRequest, v1.GetPresenceResponse]
+	findSources     *connect.Client[v1.FindSourcesRequest, v1.FindSourcesResponse]
+	listRevisions   *connect.Client[v1.ListRevisionsRequest, v1.ListRevisionsResponse]
+	listMemories    *connect.Client[v1.ListMemoriesRequest, v1.ListMemoriesResponse]
+	setMemory       *connect.Client[v1.SetMemoryRequest, v1.SetMemoryResponse]
+	readTaskMemory  *connect.Client[v1.ReadTaskMemoryRequest, v1.ReadTaskMemoryResponse]
+}
+
+// ForwardMessages calls api.v1.WorkspaceService.ForwardMessages.
+func (c *workspaceServiceClient) ForwardMessages(ctx context.Context, req *connect.Request[v1.ForwardMessagesRequest]) (*connect.Response[v1.ForwardMessagesResponse], error) {
+	return c.forwardMessages.CallUnary(ctx, req)
+}
+
+// SetMessageMark calls api.v1.WorkspaceService.SetMessageMark.
+func (c *workspaceServiceClient) SetMessageMark(ctx context.Context, req *connect.Request[v1.SetMessageMarkRequest]) (*connect.Response[v1.SetMessageMarkResponse], error) {
+	return c.setMessageMark.CallUnary(ctx, req)
+}
+
+// ChatState calls api.v1.WorkspaceService.ChatState.
+func (c *workspaceServiceClient) ChatState(ctx context.Context, req *connect.Request[v1.ChatStateRequest]) (*connect.Response[v1.ChatStateResponse], error) {
+	return c.chatState.CallUnary(ctx, req)
+}
+
+// InboxSettings calls api.v1.WorkspaceService.InboxSettings.
+func (c *workspaceServiceClient) InboxSettings(ctx context.Context, req *connect.Request[v1.InboxSettingsRequest]) (*connect.Response[v1.InboxSettingsResponse], error) {
+	return c.inboxSettings.CallUnary(ctx, req)
+}
+
+// GetPresence calls api.v1.WorkspaceService.GetPresence.
+func (c *workspaceServiceClient) GetPresence(ctx context.Context, req *connect.Request[v1.GetPresenceRequest]) (*connect.Response[v1.GetPresenceResponse], error) {
+	return c.getPresence.CallUnary(ctx, req)
 }
 
 // FindSources calls api.v1.WorkspaceService.FindSources.
@@ -144,6 +229,16 @@ func (c *workspaceServiceClient) ReadTaskMemory(ctx context.Context, req *connec
 
 // WorkspaceServiceHandler is an implementation of the api.v1.WorkspaceService service.
 type WorkspaceServiceHandler interface {
+	// Forward visible text as independent copies or a digest. Retry with the same batch ID.
+	ForwardMessages(context.Context, *connect.Request[v1.ForwardMessagesRequest]) (*connect.Response[v1.ForwardMessagesResponse], error)
+	// Change one personal mark without retaining message content.
+	SetMessageMark(context.Context, *connect.Request[v1.SetMessageMarkRequest]) (*connect.Response[v1.SetMessageMarkResponse], error)
+	// Read a private draft and anchor, or replace both at an expected version.
+	ChatState(context.Context, *connect.Request[v1.ChatStateRequest]) (*connect.Response[v1.ChatStateResponse], error)
+	// Read or update personal notification keywords and presence visibility.
+	InboxSettings(context.Context, *connect.Request[v1.InboxSettingsRequest]) (*connect.Response[v1.InboxSettingsResponse], error)
+	// Read presence only for a mutually connected human sharing their status.
+	GetPresence(context.Context, *connect.Request[v1.GetPresenceRequest]) (*connect.Response[v1.GetPresenceResponse], error)
 	// Search a bounded window of visible messages. Never marks a conversation read.
 	FindSources(context.Context, *connect.Request[v1.FindSourcesRequest]) (*connect.Response[v1.FindSourcesResponse], error)
 	// Compare successive drafts of a single task while its source remains visible.
@@ -163,6 +258,36 @@ type WorkspaceServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewWorkspaceServiceHandler(svc WorkspaceServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	workspaceServiceMethods := v1.File_api_v1_workspace_service_proto.Services().ByName("WorkspaceService").Methods()
+	workspaceServiceForwardMessagesHandler := connect.NewUnaryHandler(
+		WorkspaceServiceForwardMessagesProcedure,
+		svc.ForwardMessages,
+		connect.WithSchema(workspaceServiceMethods.ByName("ForwardMessages")),
+		connect.WithHandlerOptions(opts...),
+	)
+	workspaceServiceSetMessageMarkHandler := connect.NewUnaryHandler(
+		WorkspaceServiceSetMessageMarkProcedure,
+		svc.SetMessageMark,
+		connect.WithSchema(workspaceServiceMethods.ByName("SetMessageMark")),
+		connect.WithHandlerOptions(opts...),
+	)
+	workspaceServiceChatStateHandler := connect.NewUnaryHandler(
+		WorkspaceServiceChatStateProcedure,
+		svc.ChatState,
+		connect.WithSchema(workspaceServiceMethods.ByName("ChatState")),
+		connect.WithHandlerOptions(opts...),
+	)
+	workspaceServiceInboxSettingsHandler := connect.NewUnaryHandler(
+		WorkspaceServiceInboxSettingsProcedure,
+		svc.InboxSettings,
+		connect.WithSchema(workspaceServiceMethods.ByName("InboxSettings")),
+		connect.WithHandlerOptions(opts...),
+	)
+	workspaceServiceGetPresenceHandler := connect.NewUnaryHandler(
+		WorkspaceServiceGetPresenceProcedure,
+		svc.GetPresence,
+		connect.WithSchema(workspaceServiceMethods.ByName("GetPresence")),
+		connect.WithHandlerOptions(opts...),
+	)
 	workspaceServiceFindSourcesHandler := connect.NewUnaryHandler(
 		WorkspaceServiceFindSourcesProcedure,
 		svc.FindSources,
@@ -195,6 +320,16 @@ func NewWorkspaceServiceHandler(svc WorkspaceServiceHandler, opts ...connect.Han
 	)
 	return "/api.v1.WorkspaceService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case WorkspaceServiceForwardMessagesProcedure:
+			workspaceServiceForwardMessagesHandler.ServeHTTP(w, r)
+		case WorkspaceServiceSetMessageMarkProcedure:
+			workspaceServiceSetMessageMarkHandler.ServeHTTP(w, r)
+		case WorkspaceServiceChatStateProcedure:
+			workspaceServiceChatStateHandler.ServeHTTP(w, r)
+		case WorkspaceServiceInboxSettingsProcedure:
+			workspaceServiceInboxSettingsHandler.ServeHTTP(w, r)
+		case WorkspaceServiceGetPresenceProcedure:
+			workspaceServiceGetPresenceHandler.ServeHTTP(w, r)
 		case WorkspaceServiceFindSourcesProcedure:
 			workspaceServiceFindSourcesHandler.ServeHTTP(w, r)
 		case WorkspaceServiceListRevisionsProcedure:
@@ -213,6 +348,26 @@ func NewWorkspaceServiceHandler(svc WorkspaceServiceHandler, opts ...connect.Han
 
 // UnimplementedWorkspaceServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedWorkspaceServiceHandler struct{}
+
+func (UnimplementedWorkspaceServiceHandler) ForwardMessages(context.Context, *connect.Request[v1.ForwardMessagesRequest]) (*connect.Response[v1.ForwardMessagesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.WorkspaceService.ForwardMessages is not implemented"))
+}
+
+func (UnimplementedWorkspaceServiceHandler) SetMessageMark(context.Context, *connect.Request[v1.SetMessageMarkRequest]) (*connect.Response[v1.SetMessageMarkResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.WorkspaceService.SetMessageMark is not implemented"))
+}
+
+func (UnimplementedWorkspaceServiceHandler) ChatState(context.Context, *connect.Request[v1.ChatStateRequest]) (*connect.Response[v1.ChatStateResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.WorkspaceService.ChatState is not implemented"))
+}
+
+func (UnimplementedWorkspaceServiceHandler) InboxSettings(context.Context, *connect.Request[v1.InboxSettingsRequest]) (*connect.Response[v1.InboxSettingsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.WorkspaceService.InboxSettings is not implemented"))
+}
+
+func (UnimplementedWorkspaceServiceHandler) GetPresence(context.Context, *connect.Request[v1.GetPresenceRequest]) (*connect.Response[v1.GetPresenceResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.WorkspaceService.GetPresence is not implemented"))
+}
 
 func (UnimplementedWorkspaceServiceHandler) FindSources(context.Context, *connect.Request[v1.FindSourcesRequest]) (*connect.Response[v1.FindSourcesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.WorkspaceService.FindSources is not implemented"))

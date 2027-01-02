@@ -20,6 +20,8 @@ func TestWorkspaceAccess(t *testing.T) {
 		}
 	}
 	for message, fields := range map[protoreflect.Name][]protoreflect.Name{
+		"ChatStateRequest": {"draft"}, "ChatStateResponse": {"draft"},
+		"InboxSettingsRequest": {"keywords"}, "InboxSettingsResponse": {"keywords"},
 		"FindSourcesRequest": {"query"}, "SourceHit": {"excerpt"}, "DraftRevision": {"content", "removed", "added"},
 		"ScopedMemory": {"text"}, "SetMemoryRequest": {"text"}, "ReadTaskMemoryResponse": {"text"},
 	} {
@@ -27,6 +29,22 @@ func TestWorkspaceAccess(t *testing.T) {
 			if proto.GetExtension(desc.Messages().ByName(message).Fields().ByName(key).Options(), shared.E_Sensitive) != true {
 				t.Fatalf("unprotected %s.%s", message, key)
 			}
+		}
+	}
+}
+
+func TestInviteAccess(t *testing.T) {
+	desc := api.File_api_v1_group_service_proto
+	methods := desc.Services().ByName("GroupService").Methods()
+	for _, name := range []protoreflect.Name{"SetGroupAdmin", "GroupInvite", "JoinByInvite"} {
+		m := methods.ByName(name)
+		if proto.GetExtension(m.Options(), shared.E_UserOnly) != true || proto.GetExtension(m.Options(), shared.E_SkipAuth) == true {
+			t.Fatalf("wrong audience for %s", name)
+		}
+	}
+	for _, name := range []protoreflect.Name{"GroupInviteResponse", "JoinByInviteRequest"} {
+		if proto.GetExtension(desc.Messages().ByName(name).Fields().ByName("token").Options(), shared.E_Sensitive) != true {
+			t.Fatalf("unprotected %s.token", name)
 		}
 	}
 }
