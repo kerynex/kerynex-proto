@@ -38,13 +38,13 @@ type FindSourcesRequest struct {
 	ThreadRootId int64 `protobuf:"varint,5,opt,name=thread_root_id,json=threadRootId,proto3" json:"thread_root_id,omitempty"`
 	// Return an extractive digest of unread messages with references.
 	UnreadOnly bool `protobuf:"varint,6,opt,name=unread_only,json=unreadOnly,proto3" json:"unread_only,omitempty"`
-	// from at in Unix milliseconds.
+	// Inclusive lower bound in Unix milliseconds. Zero disables the bound.
 	FromAt int64 `protobuf:"varint,7,opt,name=from_at,json=fromAt,proto3" json:"from_at,omitempty"`
-	// until at in Unix milliseconds.
+	// Exclusive upper bound in Unix milliseconds. Zero disables the bound.
 	UntilAt int64 `protobuf:"varint,8,opt,name=until_at,json=untilAt,proto3" json:"until_at,omitempty"`
-	// before id.
+	// Exclusive message cursor within the selected conversation.
 	BeforeId int64 `protobuf:"varint,9,opt,name=before_id,json=beforeId,proto3" json:"before_id,omitempty"`
-	// view.
+	// Optional personal list or media filter.
 	View          string `protobuf:"bytes,10,opt,name=view,proto3" json:"view,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -900,9 +900,9 @@ type ForwardMessagesRequest struct {
 	MessageIds []int64 `protobuf:"varint,2,rep,packed,name=message_ids,json=messageIds,proto3" json:"message_ids,omitempty"`
 	// destination id.
 	DestinationId int64 `protobuf:"varint,3,opt,name=destination_id,json=destinationId,proto3" json:"destination_id,omitempty"`
-	// batch id.
+	// First client message ID. Reserve 20 consecutive IDs and reuse the same batch on retry.
 	BatchId int64 `protobuf:"varint,4,opt,name=batch_id,json=batchId,proto3" json:"batch_id,omitempty"`
-	// merge.
+	// Send one combined plain-text message in source order.
 	Merge         bool `protobuf:"varint,5,opt,name=merge,proto3" json:"merge,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1136,11 +1136,11 @@ type ChatStateRequest struct {
 	ConversationId int64 `protobuf:"varint,1,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
 	// thread root id.
 	ThreadRootId int64 `protobuf:"varint,2,opt,name=thread_root_id,json=threadRootId,proto3" json:"thread_root_id,omitempty"`
-	// draft.
+	// Omit to read, or supply plain text to replace. An empty string clears the draft.
 	Draft *string `protobuf:"bytes,3,opt,name=draft,proto3,oneof" json:"draft,omitempty"`
 	// anchor id.
 	AnchorId int64 `protobuf:"varint,4,opt,name=anchor_id,json=anchorId,proto3" json:"anchor_id,omitempty"`
-	// version.
+	// Expected revision for writes. Zero creates the first revision.
 	Version       int64 `protobuf:"varint,5,opt,name=version,proto3" json:"version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1220,7 +1220,7 @@ type ChatStateResponse struct {
 	AnchorId int64 `protobuf:"varint,2,opt,name=anchor_id,json=anchorId,proto3" json:"anchor_id,omitempty"`
 	// version.
 	Version int64 `protobuf:"varint,3,opt,name=version,proto3" json:"version,omitempty"`
-	// conflict.
+	// A stale writer receives the current state without changing it.
 	Conflict      bool `protobuf:"varint,4,opt,name=conflict,proto3" json:"conflict,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1508,7 +1508,7 @@ var File_api_v1_workspace_service_proto protoreflect.FileDescriptor
 
 const file_api_v1_workspace_service_proto_rawDesc = "" +
 	"\n" +
-	"\x1eapi/v1/workspace_service.proto\x12\x06api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x17shared/v1/options.proto\"\x87\x06\n" +
+	"\x1eapi/v1/workspace_service.proto\x12\x06api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x17shared/v1/options.proto\"\xb2\x06\n" +
 	"\x12FindSourcesRequest\x12\"\n" +
 	"\x05query\x18\x01 \x01(\tB\f\xbaH\x05r\x03\x18\x80\x01\x90\xb5\x18\x01R\x05query\x120\n" +
 	"\x0fconversation_id\x18\x02 \x01(\x03B\a\xbaH\x04\"\x02(\x00R\x0econversationId\x12$\n" +
@@ -1522,9 +1522,9 @@ const file_api_v1_workspace_service_proto_rawDesc = "" +
 	"\buntil_at\x18\b \x01(\x03B\a\xbaH\x04\"\x02(\x00R\auntilAt\x12$\n" +
 	"\tbefore_id\x18\t \x01(\x03B\a\xbaH\x04\"\x02(\x00R\bbeforeId\x12j\n" +
 	"\x04view\x18\n" +
-	" \x01(\tBV\xbaHSrQR\x00R\x05savedR\x03pinR\x05laterR\x05mediaR\x05imageR\x05videoR\x05audioR\x04fileR\bmentionsR\x05inboxR\athreadsR\x04view:\xad\x02\xbaH\xa9\x02\x1a\xc0\x01\n" +
+	" \x01(\tBV\xbaHSrQR\x00R\x05savedR\x03pinR\x05laterR\x05mediaR\x05imageR\x05videoR\x05audioR\x04fileR\bmentionsR\x05inboxR\athreadsR\x04view:\xd8\x02\xbaH\xd4\x02\x1a\xeb\x01\n" +
 	"\n" +
-	"find.range\x12GUse an ordered half-open time range and scope history cursors to a chat\x1ai(this.until_at == 0 || this.until_at > this.from_at) && (this.before_id == 0 || this.conversation_id > 0)\x1ad\n" +
+	"find.range\x12SUse an ordered half-open time range and scope history cursors and threads to a chat\x1a\x87\x01(this.until_at == 0 || this.until_at > this.from_at) && ((this.before_id == 0 && this.thread_root_id == 0) || this.conversation_id > 0)\x1ad\n" +
 	"\fthread.scope\x12\x1eThread requires a conversation\x1a4this.thread_root_id == 0 || this.conversation_id > 0\"\x8c\x02\n" +
 	"\tSourceHit\x12'\n" +
 	"\x0fconversation_id\x18\x01 \x01(\x03R\x0econversationId\x12\x1d\n" +

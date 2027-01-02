@@ -348,7 +348,7 @@ message SetGroupAdminResponse {}
 message GroupInviteRequest {
   // group id.
   int32 group_id = 1 [(buf.validate.field).int32.gt = 0];
-  // revoke.
+  // True revokes the current link. False rotates it and starts a 24-hour lifetime.
   bool revoke = 2;
 }
 
@@ -364,7 +364,7 @@ message GroupInviteResponse {
 message JoinByInviteRequest {
   // token.
   string token = 1 [
-    (buf.validate.field).string.len = 43,
+    (buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{43}$",
     (shared.v1.sensitive) = true
   ];
 }

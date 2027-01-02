@@ -67,13 +67,13 @@ message FindSourcesRequest {
   int64 thread_root_id = 5 [(buf.validate.field).int64.gte = 0];
   // Return an extractive digest of unread messages with references.
   bool unread_only = 6;
-  // from at in Unix milliseconds.
+  // Inclusive lower bound in Unix milliseconds. Zero disables the bound.
   int64 from_at = 7 [(buf.validate.field).int64.gte = 0];
-  // until at in Unix milliseconds.
+  // Exclusive upper bound in Unix milliseconds. Zero disables the bound.
   int64 until_at = 8 [(buf.validate.field).int64.gte = 0];
-  // before id.
+  // Exclusive message cursor within the selected conversation.
   int64 before_id = 9 [(buf.validate.field).int64.gte = 0];
-  // view.
+  // Optional personal list or media filter.
   string view = 10 [(buf.validate.field).string = {
     in: [
       "",
@@ -92,8 +92,8 @@ message FindSourcesRequest {
   }];
   option (buf.validate.message).cel = {
     id: "find.range"
-    message: "Use an ordered half-open time range and scope history cursors to a chat"
-    expression: "(this.until_at == 0 || this.until_at > this.from_at) && (this.before_id == 0 || this.conversation_id > 0)"
+    message: "Use an ordered half-open time range and scope history cursors and threads to a chat"
+    expression: "(this.until_at == 0 || this.until_at > this.from_at) && ((this.before_id == 0 && this.thread_root_id == 0) || this.conversation_id > 0)"
   };
   option (buf.validate.message).cel = {
     id: "thread.scope"
@@ -236,12 +236,12 @@ message ForwardMessagesRequest {
   }];
   // destination id.
   int64 destination_id = 3 [(buf.validate.field).int64.gt = 0];
-  // batch id.
+  // First client message ID. Reserve 20 consecutive IDs and reuse the same batch on retry.
   int64 batch_id = 4 [(buf.validate.field).int64 = {
     gt: 0
     lte: 9223372036854775787
   }];
-  // merge.
+  // Send one combined plain-text message in source order.
   bool merge = 5;
 }
 
@@ -278,14 +278,14 @@ message ChatStateRequest {
   int64 conversation_id = 1 [(buf.validate.field).int64.gt = 0];
   // thread root id.
   int64 thread_root_id = 2 [(buf.validate.field).int64.gte = 0];
-  // draft.
+  // Omit to read, or supply plain text to replace. An empty string clears the draft.
   optional string draft = 3 [
     (buf.validate.field).string.max_len = 10000,
     (shared.v1.sensitive) = true
   ];
   // anchor id.
   int64 anchor_id = 4 [(buf.validate.field).int64.gte = 0];
-  // version.
+  // Expected revision for writes. Zero creates the first revision.
   int64 version = 5 [(buf.validate.field).int64.gte = 0];
 }
 
@@ -297,7 +297,7 @@ message ChatStateResponse {
   int64 anchor_id = 2;
   // version.
   int64 version = 3;
-  // conflict.
+  // A stale writer receives the current state without changing it.
   bool conflict = 4;
 }
 

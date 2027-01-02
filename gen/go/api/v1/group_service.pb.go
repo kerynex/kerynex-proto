@@ -1101,7 +1101,7 @@ type GroupInviteRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// group id.
 	GroupId int32 `protobuf:"varint,1,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
-	// revoke.
+	// True revokes the current link. False rotates it and starts a 24-hour lifetime.
 	Revoke        bool `protobuf:"varint,2,opt,name=revoke,proto3" json:"revoke,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1366,9 +1366,9 @@ const file_api_v1_group_service_proto_rawDesc = "" +
 	"\x13GroupInviteResponse\x12\x1a\n" +
 	"\x05token\x18\x01 \x01(\tB\x04\x90\xb5\x18\x01R\x05token\x12\x1d\n" +
 	"\n" +
-	"expires_at\x18\x02 \x01(\x03R\texpiresAt\"9\n" +
-	"\x13JoinByInviteRequest\x12\"\n" +
-	"\x05token\x18\x01 \x01(\tB\f\xbaH\x05r\x03\x98\x01+\x90\xb5\x18\x01R\x05token\"1\n" +
+	"expires_at\x18\x02 \x01(\x03R\texpiresAt\"K\n" +
+	"\x13JoinByInviteRequest\x124\n" +
+	"\x05token\x18\x01 \x01(\tB\x1e\xbaH\x17r\x152\x13^[A-Za-z0-9_-]{43}$\x90\xb5\x18\x01R\x05token\"1\n" +
 	"\x14JoinByInviteResponse\x12\x19\n" +
 	"\bgroup_id\x18\x01 \x01(\x05R\agroupId2\xc6\b\n" +
 	"\fGroupService\x12R\n" +
