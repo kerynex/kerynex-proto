@@ -106,6 +106,9 @@ message GetReceiptsResponse {
   repeated ReceiptReader readers = 2;
   // Zero on the last page.
   int32 next_user_id = 3;
+  // Latest shared peer position in a private chat. Zero means unavailable.
+  // Never infer exact device delivery from a cursor.
+  int64 private_read_through = 4;
 }
 
 // ActivitySettingsRequest omits both fields for a read-only request.

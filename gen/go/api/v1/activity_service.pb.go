@@ -435,9 +435,12 @@ type GetReceiptsResponse struct {
 	// Only for list_for_id.
 	Readers []*ReceiptReader `protobuf:"bytes,2,rep,name=readers,proto3" json:"readers,omitempty"`
 	// Zero on the last page.
-	NextUserId    int32 `protobuf:"varint,3,opt,name=next_user_id,json=nextUserId,proto3" json:"next_user_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	NextUserId int32 `protobuf:"varint,3,opt,name=next_user_id,json=nextUserId,proto3" json:"next_user_id,omitempty"`
+	// Latest shared peer position in a private chat. Zero means unavailable.
+	// Never infer exact device delivery from a cursor.
+	PrivateReadThrough int64 `protobuf:"varint,4,opt,name=private_read_through,json=privateReadThrough,proto3" json:"private_read_through,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *GetReceiptsResponse) Reset() {
@@ -487,6 +490,13 @@ func (x *GetReceiptsResponse) GetReaders() []*ReceiptReader {
 func (x *GetReceiptsResponse) GetNextUserId() int32 {
 	if x != nil {
 		return x.NextUserId
+	}
+	return 0
+}
+
+func (x *GetReceiptsResponse) GetPrivateReadThrough() int64 {
+	if x != nil {
+		return x.PrivateReadThrough
 	}
 	return 0
 }
@@ -632,12 +642,13 @@ const file_api_v1_activity_service_proto_rawDesc = "" +
 	"read_count\x18\x03 \x01(\x05R\treadCount\"<\n" +
 	"\rReceiptReader\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x05R\x06userId\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"\x9c\x01\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"\xce\x01\n" +
 	"\x13GetReceiptsResponse\x122\n" +
 	"\breceipts\x18\x01 \x03(\v2\x16.api.v1.MessageReceiptR\breceipts\x12/\n" +
 	"\areaders\x18\x02 \x03(\v2\x15.api.v1.ReceiptReaderR\areaders\x12 \n" +
 	"\fnext_user_id\x18\x03 \x01(\x05R\n" +
-	"nextUserId\"\x85\x01\n" +
+	"nextUserId\x120\n" +
+	"\x14private_read_through\x18\x04 \x01(\x03R\x12privateReadThrough\"\x85\x01\n" +
 	"\x17ActivitySettingsRequest\x12&\n" +
 	"\fshare_typing\x18\x01 \x01(\bH\x00R\vshareTyping\x88\x01\x01\x12\"\n" +
 	"\n" +
