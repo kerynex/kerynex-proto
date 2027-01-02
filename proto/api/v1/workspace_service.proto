@@ -8,6 +8,26 @@ option go_package = "github.com/kerynex/kerynex-proto/gen/go/api/v1;apiv1";
 
 // WorkspaceService provides live, user-scoped search and explicitly saved preferences.
 service WorkspaceService {
+  // Forward visible text as independent copies or a digest. Retry with the same batch ID.
+  rpc ForwardMessages(ForwardMessagesRequest) returns (ForwardMessagesResponse) {
+    option (shared.v1.user_only) = true;
+  }
+  // Change one personal mark without retaining message content.
+  rpc SetMessageMark(SetMessageMarkRequest) returns (SetMessageMarkResponse) {
+    option (shared.v1.user_only) = true;
+  }
+  // Read a private draft and anchor, or replace both at an expected version.
+  rpc ChatState(ChatStateRequest) returns (ChatStateResponse) {
+    option (shared.v1.user_only) = true;
+  }
+  // Read or update personal notification keywords and presence visibility.
+  rpc InboxSettings(InboxSettingsRequest) returns (InboxSettingsResponse) {
+    option (shared.v1.user_only) = true;
+  }
+  // Read presence only for a mutually connected human sharing their status.
+  rpc GetPresence(GetPresenceRequest) returns (GetPresenceResponse) {
+    option (shared.v1.user_only) = true;
+  }
   // Search a bounded window of visible messages. Never marks a conversation read.
   rpc FindSources(FindSourcesRequest) returns (FindSourcesResponse) {
     option (shared.v1.user_only) = true;
@@ -47,6 +67,34 @@ message FindSourcesRequest {
   int64 thread_root_id = 5 [(buf.validate.field).int64.gte = 0];
   // Return an extractive digest of unread messages with references.
   bool unread_only = 6;
+  // from at in Unix milliseconds.
+  int64 from_at = 7 [(buf.validate.field).int64.gte = 0];
+  // until at in Unix milliseconds.
+  int64 until_at = 8 [(buf.validate.field).int64.gte = 0];
+  // before id.
+  int64 before_id = 9 [(buf.validate.field).int64.gte = 0];
+  // view.
+  string view = 10 [(buf.validate.field).string = {
+    in: [
+      "",
+      "saved",
+      "pin",
+      "later",
+      "media",
+      "image",
+      "video",
+      "audio",
+      "file",
+      "mentions",
+      "inbox",
+      "threads"
+    ]
+  }];
+  option (buf.validate.message).cel = {
+    id: "find.range"
+    message: "Use an ordered half-open time range and scope history cursors to a chat"
+    expression: "(this.until_at == 0 || this.until_at > this.from_at) && (this.before_id == 0 || this.conversation_id > 0)"
+  };
   option (buf.validate.message).cel = {
     id: "thread.scope"
     message: "Thread requires a conversation"
@@ -70,6 +118,8 @@ message SourceHit {
   bool file = 6;
   // Message time in Unix milliseconds.
   int64 created_at = 7;
+  // Original message type.
+  int32 message_type = 8;
 }
 
 // FindSourcesResponse contains at most 50 excerpts, newest first.
@@ -78,6 +128,8 @@ message FindSourcesResponse {
   repeated SourceHit hits = 1;
   // A conversation, history or result limit was reached.
   bool truncated = 2;
+  // Exclusive history cursor for a single conversation.
+  int64 next_before_id = 3;
 }
 
 // ListRevisionsRequest selects an owner-visible task.
@@ -167,4 +219,119 @@ message ReadTaskMemoryRequest {
 message ReadTaskMemoryResponse {
   // Empty when the user has no preference.
   string text = 1 [(shared.v1.sensitive) = true];
+}
+
+// ForwardMessagesRequest supplies the authenticated operation parameters.
+message ForwardMessagesRequest {
+  // conversation id.
+  int64 conversation_id = 1 [(buf.validate.field).int64.gt = 0];
+  // message ids.
+  repeated int64 message_ids = 2 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 20
+    unique: true
+    items: {
+      int64: {gt: 0}
+    }
+  }];
+  // destination id.
+  int64 destination_id = 3 [(buf.validate.field).int64.gt = 0];
+  // batch id.
+  int64 batch_id = 4 [(buf.validate.field).int64 = {
+    gt: 0
+    lte: 9223372036854775787
+  }];
+  // merge.
+  bool merge = 5;
+}
+
+// ForwardMessagesResponse contains the result of the operation.
+message ForwardMessagesResponse {
+  // message ids.
+  repeated int64 message_ids = 1;
+}
+
+// SetMessageMarkRequest supplies the authenticated operation parameters.
+message SetMessageMarkRequest {
+  // conversation id.
+  int64 conversation_id = 1 [(buf.validate.field).int64.gt = 0];
+  // message id.
+  int64 message_id = 2 [(buf.validate.field).int64.gt = 0];
+  // kind.
+  string kind = 3 [(buf.validate.field).string = {
+    in: [
+      "saved",
+      "pin",
+      "later"
+    ]
+  }];
+  // enabled.
+  bool enabled = 4;
+}
+
+// SetMessageMarkResponse contains the result of the operation.
+message SetMessageMarkResponse {}
+
+// ChatStateRequest supplies the authenticated operation parameters.
+message ChatStateRequest {
+  // conversation id.
+  int64 conversation_id = 1 [(buf.validate.field).int64.gt = 0];
+  // thread root id.
+  int64 thread_root_id = 2 [(buf.validate.field).int64.gte = 0];
+  // draft.
+  optional string draft = 3 [
+    (buf.validate.field).string.max_len = 10000,
+    (shared.v1.sensitive) = true
+  ];
+  // anchor id.
+  int64 anchor_id = 4 [(buf.validate.field).int64.gte = 0];
+  // version.
+  int64 version = 5 [(buf.validate.field).int64.gte = 0];
+}
+
+// ChatStateResponse contains the result of the operation.
+message ChatStateResponse {
+  // draft.
+  string draft = 1 [(shared.v1.sensitive) = true];
+  // anchor id.
+  int64 anchor_id = 2;
+  // version.
+  int64 version = 3;
+  // conflict.
+  bool conflict = 4;
+}
+
+// InboxSettingsRequest supplies the authenticated operation parameters.
+message InboxSettingsRequest {
+  // keywords.
+  optional string keywords = 1 [
+    (buf.validate.field).string.max_len = 256,
+    (shared.v1.sensitive) = true
+  ];
+  // share presence.
+  optional bool share_presence = 2;
+}
+
+// InboxSettingsResponse contains the result of the operation.
+message InboxSettingsResponse {
+  // keywords.
+  string keywords = 1 [(shared.v1.sensitive) = true];
+  // share presence.
+  bool share_presence = 2;
+}
+
+// GetPresenceRequest supplies the authenticated operation parameters.
+message GetPresenceRequest {
+  // user id.
+  int32 user_id = 1 [(buf.validate.field).int32.gt = 0];
+}
+
+// GetPresenceResponse contains the result of the operation.
+message GetPresenceResponse {
+  // visible.
+  bool visible = 1;
+  // online.
+  bool online = 2;
+  // last active at in Unix milliseconds.
+  int64 last_active_at = 3;
 }

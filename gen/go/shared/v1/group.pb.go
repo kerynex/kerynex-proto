@@ -31,6 +31,8 @@ const (
 	MemberRole_MEMBER_ROLE_OWNER MemberRole = 1
 	// Regular member.
 	MemberRole_MEMBER_ROLE_MEMBER MemberRole = 2
+	// May manage invitations and group details.
+	MemberRole_MEMBER_ROLE_ADMIN MemberRole = 3
 )
 
 // Enum value maps for MemberRole.
@@ -39,11 +41,13 @@ var (
 		0: "MEMBER_ROLE_UNSPECIFIED",
 		1: "MEMBER_ROLE_OWNER",
 		2: "MEMBER_ROLE_MEMBER",
+		3: "MEMBER_ROLE_ADMIN",
 	}
 	MemberRole_value = map[string]int32{
 		"MEMBER_ROLE_UNSPECIFIED": 0,
 		"MEMBER_ROLE_OWNER":       1,
 		"MEMBER_ROLE_MEMBER":      2,
+		"MEMBER_ROLE_ADMIN":       3,
 	}
 )
 
@@ -312,12 +316,13 @@ const file_shared_v1_group_proto_rawDesc = "" +
 	"MemberInfo\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x05R\x06userId\x12)\n" +
 	"\x04role\x18\x02 \x01(\x0e2\x15.shared.v1.MemberRoleR\x04role\x12\x1b\n" +
-	"\tjoined_at\x18\x03 \x01(\x03R\bjoinedAt*X\n" +
+	"\tjoined_at\x18\x03 \x01(\x03R\bjoinedAt*o\n" +
 	"\n" +
 	"MemberRole\x12\x1b\n" +
 	"\x17MEMBER_ROLE_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11MEMBER_ROLE_OWNER\x10\x01\x12\x16\n" +
-	"\x12MEMBER_ROLE_MEMBER\x10\x02*`\n" +
+	"\x12MEMBER_ROLE_MEMBER\x10\x02\x12\x15\n" +
+	"\x11MEMBER_ROLE_ADMIN\x10\x03*`\n" +
 	"\vGroupStatus\x12\x1c\n" +
 	"\x18GROUP_STATUS_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13GROUP_STATUS_NORMAL\x10\x01\x12\x1a\n" +

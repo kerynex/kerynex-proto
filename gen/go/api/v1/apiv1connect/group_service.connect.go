@@ -33,6 +33,15 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// GroupServiceSetGroupAdminProcedure is the fully-qualified name of the GroupService's
+	// SetGroupAdmin RPC.
+	GroupServiceSetGroupAdminProcedure = "/api.v1.GroupService/SetGroupAdmin"
+	// GroupServiceGroupInviteProcedure is the fully-qualified name of the GroupService's GroupInvite
+	// RPC.
+	GroupServiceGroupInviteProcedure = "/api.v1.GroupService/GroupInvite"
+	// GroupServiceJoinByInviteProcedure is the fully-qualified name of the GroupService's JoinByInvite
+	// RPC.
+	GroupServiceJoinByInviteProcedure = "/api.v1.GroupService/JoinByInvite"
 	// GroupServiceCreateGroupProcedure is the fully-qualified name of the GroupService's CreateGroup
 	// RPC.
 	GroupServiceCreateGroupProcedure = "/api.v1.GroupService/CreateGroup"
@@ -65,6 +74,12 @@ const (
 
 // GroupServiceClient is a client for the api.v1.GroupService service.
 type GroupServiceClient interface {
+	// Grant or remove administrator privileges as the owner.
+	SetGroupAdmin(context.Context, *connect.Request[v1.SetGroupAdminRequest]) (*connect.Response[v1.SetGroupAdminResponse], error)
+	// Rotate or revoke the active group invitation.
+	GroupInvite(context.Context, *connect.Request[v1.GroupInviteRequest]) (*connect.Response[v1.GroupInviteResponse], error)
+	// Redeem an unexpired group invitation.
+	JoinByInvite(context.Context, *connect.Request[v1.JoinByInviteRequest]) (*connect.Response[v1.JoinByInviteResponse], error)
 	// CreateGroup creates a new group conversation.
 	//
 	// Side effects:
@@ -193,6 +208,24 @@ func NewGroupServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 	baseURL = strings.TrimRight(baseURL, "/")
 	groupServiceMethods := v1.File_api_v1_group_service_proto.Services().ByName("GroupService").Methods()
 	return &groupServiceClient{
+		setGroupAdmin: connect.NewClient[v1.SetGroupAdminRequest, v1.SetGroupAdminResponse](
+			httpClient,
+			baseURL+GroupServiceSetGroupAdminProcedure,
+			connect.WithSchema(groupServiceMethods.ByName("SetGroupAdmin")),
+			connect.WithClientOptions(opts...),
+		),
+		groupInvite: connect.NewClient[v1.GroupInviteRequest, v1.GroupInviteResponse](
+			httpClient,
+			baseURL+GroupServiceGroupInviteProcedure,
+			connect.WithSchema(groupServiceMethods.ByName("GroupInvite")),
+			connect.WithClientOptions(opts...),
+		),
+		joinByInvite: connect.NewClient[v1.JoinByInviteRequest, v1.JoinByInviteResponse](
+			httpClient,
+			baseURL+GroupServiceJoinByInviteProcedure,
+			connect.WithSchema(groupServiceMethods.ByName("JoinByInvite")),
+			connect.WithClientOptions(opts...),
+		),
 		createGroup: connect.NewClient[v1.CreateGroupRequest, v1.CreateGroupResponse](
 			httpClient,
 			baseURL+GroupServiceCreateGroupProcedure,
@@ -258,6 +291,9 @@ func NewGroupServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 
 // groupServiceClient implements GroupServiceClient.
 type groupServiceClient struct {
+	setGroupAdmin          *connect.Client[v1.SetGroupAdminRequest, v1.SetGroupAdminResponse]
+	groupInvite            *connect.Client[v1.GroupInviteRequest, v1.GroupInviteResponse]
+	joinByInvite           *connect.Client[v1.JoinByInviteRequest, v1.JoinByInviteResponse]
 	createGroup            *connect.Client[v1.CreateGroupRequest, v1.CreateGroupResponse]
 	dissolveGroup          *connect.Client[v1.DissolveGroupRequest, v1.DissolveGroupResponse]
 	updateGroupName        *connect.Client[v1.UpdateGroupNameRequest, v1.UpdateGroupNameResponse]
@@ -268,6 +304,21 @@ type groupServiceClient struct {
 	leaveGroup             *connect.Client[v1.LeaveGroupRequest, v1.LeaveGroupResponse]
 	getGroupInfo           *connect.Client[v1.GetGroupInfoRequest, v1.GetGroupInfoResponse]
 	listGroups             *connect.Client[v1.ListGroupsRequest, v1.ListGroupsResponse]
+}
+
+// SetGroupAdmin calls api.v1.GroupService.SetGroupAdmin.
+func (c *groupServiceClient) SetGroupAdmin(ctx context.Context, req *connect.Request[v1.SetGroupAdminRequest]) (*connect.Response[v1.SetGroupAdminResponse], error) {
+	return c.setGroupAdmin.CallUnary(ctx, req)
+}
+
+// GroupInvite calls api.v1.GroupService.GroupInvite.
+func (c *groupServiceClient) GroupInvite(ctx context.Context, req *connect.Request[v1.GroupInviteRequest]) (*connect.Response[v1.GroupInviteResponse], error) {
+	return c.groupInvite.CallUnary(ctx, req)
+}
+
+// JoinByInvite calls api.v1.GroupService.JoinByInvite.
+func (c *groupServiceClient) JoinByInvite(ctx context.Context, req *connect.Request[v1.JoinByInviteRequest]) (*connect.Response[v1.JoinByInviteResponse], error) {
+	return c.joinByInvite.CallUnary(ctx, req)
 }
 
 // CreateGroup calls api.v1.GroupService.CreateGroup.
@@ -322,6 +373,12 @@ func (c *groupServiceClient) ListGroups(ctx context.Context, req *connect.Reques
 
 // GroupServiceHandler is an implementation of the api.v1.GroupService service.
 type GroupServiceHandler interface {
+	// Grant or remove administrator privileges as the owner.
+	SetGroupAdmin(context.Context, *connect.Request[v1.SetGroupAdminRequest]) (*connect.Response[v1.SetGroupAdminResponse], error)
+	// Rotate or revoke the active group invitation.
+	GroupInvite(context.Context, *connect.Request[v1.GroupInviteRequest]) (*connect.Response[v1.GroupInviteResponse], error)
+	// Redeem an unexpired group invitation.
+	JoinByInvite(context.Context, *connect.Request[v1.JoinByInviteRequest]) (*connect.Response[v1.JoinByInviteResponse], error)
 	// CreateGroup creates a new group conversation.
 	//
 	// Side effects:
@@ -446,6 +503,24 @@ type GroupServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewGroupServiceHandler(svc GroupServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	groupServiceMethods := v1.File_api_v1_group_service_proto.Services().ByName("GroupService").Methods()
+	groupServiceSetGroupAdminHandler := connect.NewUnaryHandler(
+		GroupServiceSetGroupAdminProcedure,
+		svc.SetGroupAdmin,
+		connect.WithSchema(groupServiceMethods.ByName("SetGroupAdmin")),
+		connect.WithHandlerOptions(opts...),
+	)
+	groupServiceGroupInviteHandler := connect.NewUnaryHandler(
+		GroupServiceGroupInviteProcedure,
+		svc.GroupInvite,
+		connect.WithSchema(groupServiceMethods.ByName("GroupInvite")),
+		connect.WithHandlerOptions(opts...),
+	)
+	groupServiceJoinByInviteHandler := connect.NewUnaryHandler(
+		GroupServiceJoinByInviteProcedure,
+		svc.JoinByInvite,
+		connect.WithSchema(groupServiceMethods.ByName("JoinByInvite")),
+		connect.WithHandlerOptions(opts...),
+	)
 	groupServiceCreateGroupHandler := connect.NewUnaryHandler(
 		GroupServiceCreateGroupProcedure,
 		svc.CreateGroup,
@@ -508,6 +583,12 @@ func NewGroupServiceHandler(svc GroupServiceHandler, opts ...connect.HandlerOpti
 	)
 	return "/api.v1.GroupService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case GroupServiceSetGroupAdminProcedure:
+			groupServiceSetGroupAdminHandler.ServeHTTP(w, r)
+		case GroupServiceGroupInviteProcedure:
+			groupServiceGroupInviteHandler.ServeHTTP(w, r)
+		case GroupServiceJoinByInviteProcedure:
+			groupServiceJoinByInviteHandler.ServeHTTP(w, r)
 		case GroupServiceCreateGroupProcedure:
 			groupServiceCreateGroupHandler.ServeHTTP(w, r)
 		case GroupServiceDissolveGroupProcedure:
@@ -536,6 +617,18 @@ func NewGroupServiceHandler(svc GroupServiceHandler, opts ...connect.HandlerOpti
 
 // UnimplementedGroupServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedGroupServiceHandler struct{}
+
+func (UnimplementedGroupServiceHandler) SetGroupAdmin(context.Context, *connect.Request[v1.SetGroupAdminRequest]) (*connect.Response[v1.SetGroupAdminResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.GroupService.SetGroupAdmin is not implemented"))
+}
+
+func (UnimplementedGroupServiceHandler) GroupInvite(context.Context, *connect.Request[v1.GroupInviteRequest]) (*connect.Response[v1.GroupInviteResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.GroupService.GroupInvite is not implemented"))
+}
+
+func (UnimplementedGroupServiceHandler) JoinByInvite(context.Context, *connect.Request[v1.JoinByInviteRequest]) (*connect.Response[v1.JoinByInviteResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.GroupService.JoinByInvite is not implemented"))
+}
 
 func (UnimplementedGroupServiceHandler) CreateGroup(context.Context, *connect.Request[v1.CreateGroupRequest]) (*connect.Response[v1.CreateGroupResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("api.v1.GroupService.CreateGroup is not implemented"))

@@ -11,6 +11,8 @@ enum MemberRole {
   MEMBER_ROLE_OWNER = 1;
   // Regular member.
   MEMBER_ROLE_MEMBER = 2;
+  // May manage invitations and group details.
+  MEMBER_ROLE_ADMIN = 3;
 }
 
 // GroupStatus defines group lifecycle states.

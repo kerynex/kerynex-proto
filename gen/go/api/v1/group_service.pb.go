@@ -995,6 +995,309 @@ func (x *ListGroupsResponse) GetHasMore() bool {
 	return false
 }
 
+// SetGroupAdminRequest supplies the authenticated operation parameters.
+type SetGroupAdminRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// group id.
+	GroupId int32 `protobuf:"varint,1,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
+	// user id.
+	UserId int32 `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// admin.
+	Admin         bool `protobuf:"varint,3,opt,name=admin,proto3" json:"admin,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetGroupAdminRequest) Reset() {
+	*x = SetGroupAdminRequest{}
+	mi := &file_api_v1_group_service_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetGroupAdminRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetGroupAdminRequest) ProtoMessage() {}
+
+func (x *SetGroupAdminRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_v1_group_service_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetGroupAdminRequest.ProtoReflect.Descriptor instead.
+func (*SetGroupAdminRequest) Descriptor() ([]byte, []int) {
+	return file_api_v1_group_service_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *SetGroupAdminRequest) GetGroupId() int32 {
+	if x != nil {
+		return x.GroupId
+	}
+	return 0
+}
+
+func (x *SetGroupAdminRequest) GetUserId() int32 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *SetGroupAdminRequest) GetAdmin() bool {
+	if x != nil {
+		return x.Admin
+	}
+	return false
+}
+
+// SetGroupAdminResponse contains the result of the operation.
+type SetGroupAdminResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetGroupAdminResponse) Reset() {
+	*x = SetGroupAdminResponse{}
+	mi := &file_api_v1_group_service_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetGroupAdminResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetGroupAdminResponse) ProtoMessage() {}
+
+func (x *SetGroupAdminResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_v1_group_service_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetGroupAdminResponse.ProtoReflect.Descriptor instead.
+func (*SetGroupAdminResponse) Descriptor() ([]byte, []int) {
+	return file_api_v1_group_service_proto_rawDescGZIP(), []int{21}
+}
+
+// GroupInviteRequest supplies the authenticated operation parameters.
+type GroupInviteRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// group id.
+	GroupId int32 `protobuf:"varint,1,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
+	// revoke.
+	Revoke        bool `protobuf:"varint,2,opt,name=revoke,proto3" json:"revoke,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GroupInviteRequest) Reset() {
+	*x = GroupInviteRequest{}
+	mi := &file_api_v1_group_service_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GroupInviteRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GroupInviteRequest) ProtoMessage() {}
+
+func (x *GroupInviteRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_v1_group_service_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GroupInviteRequest.ProtoReflect.Descriptor instead.
+func (*GroupInviteRequest) Descriptor() ([]byte, []int) {
+	return file_api_v1_group_service_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *GroupInviteRequest) GetGroupId() int32 {
+	if x != nil {
+		return x.GroupId
+	}
+	return 0
+}
+
+func (x *GroupInviteRequest) GetRevoke() bool {
+	if x != nil {
+		return x.Revoke
+	}
+	return false
+}
+
+// GroupInviteResponse contains the result of the operation.
+type GroupInviteResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// token.
+	Token string `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	// expires at in Unix milliseconds.
+	ExpiresAt     int64 `protobuf:"varint,2,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GroupInviteResponse) Reset() {
+	*x = GroupInviteResponse{}
+	mi := &file_api_v1_group_service_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GroupInviteResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GroupInviteResponse) ProtoMessage() {}
+
+func (x *GroupInviteResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_v1_group_service_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GroupInviteResponse.ProtoReflect.Descriptor instead.
+func (*GroupInviteResponse) Descriptor() ([]byte, []int) {
+	return file_api_v1_group_service_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *GroupInviteResponse) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+func (x *GroupInviteResponse) GetExpiresAt() int64 {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return 0
+}
+
+// JoinByInviteRequest supplies the authenticated operation parameters.
+type JoinByInviteRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// token.
+	Token         string `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *JoinByInviteRequest) Reset() {
+	*x = JoinByInviteRequest{}
+	mi := &file_api_v1_group_service_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *JoinByInviteRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*JoinByInviteRequest) ProtoMessage() {}
+
+func (x *JoinByInviteRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_v1_group_service_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use JoinByInviteRequest.ProtoReflect.Descriptor instead.
+func (*JoinByInviteRequest) Descriptor() ([]byte, []int) {
+	return file_api_v1_group_service_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *JoinByInviteRequest) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+// JoinByInviteResponse contains the result of the operation.
+type JoinByInviteResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// group id.
+	GroupId       int32 `protobuf:"varint,1,opt,name=group_id,json=groupId,proto3" json:"group_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *JoinByInviteResponse) Reset() {
+	*x = JoinByInviteResponse{}
+	mi := &file_api_v1_group_service_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *JoinByInviteResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*JoinByInviteResponse) ProtoMessage() {}
+
+func (x *JoinByInviteResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_v1_group_service_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use JoinByInviteResponse.ProtoReflect.Descriptor instead.
+func (*JoinByInviteResponse) Descriptor() ([]byte, []int) {
+	return file_api_v1_group_service_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *JoinByInviteResponse) GetGroupId() int32 {
+	if x != nil {
+		return x.GroupId
+	}
+	return 0
+}
+
 var File_api_v1_group_service_proto protoreflect.FileDescriptor
 
 const file_api_v1_group_service_proto_rawDesc = "" +
@@ -1051,8 +1354,27 @@ const file_api_v1_group_service_proto_rawDesc = "" +
 	"\t_after_id\"]\n" +
 	"\x12ListGroupsResponse\x12,\n" +
 	"\x06groups\x18\x01 \x03(\v2\x14.shared.v1.GroupInfoR\x06groups\x12\x19\n" +
-	"\bhas_more\x18\x02 \x01(\bR\ahasMore2\xd3\x06\n" +
-	"\fGroupService\x12L\n" +
+	"\bhas_more\x18\x02 \x01(\bR\ahasMore\"r\n" +
+	"\x14SetGroupAdminRequest\x12\"\n" +
+	"\bgroup_id\x18\x01 \x01(\x05B\a\xbaH\x04\x1a\x02 \x00R\agroupId\x12 \n" +
+	"\auser_id\x18\x02 \x01(\x05B\a\xbaH\x04\x1a\x02 \x00R\x06userId\x12\x14\n" +
+	"\x05admin\x18\x03 \x01(\bR\x05admin\"\x17\n" +
+	"\x15SetGroupAdminResponse\"P\n" +
+	"\x12GroupInviteRequest\x12\"\n" +
+	"\bgroup_id\x18\x01 \x01(\x05B\a\xbaH\x04\x1a\x02 \x00R\agroupId\x12\x16\n" +
+	"\x06revoke\x18\x02 \x01(\bR\x06revoke\"P\n" +
+	"\x13GroupInviteResponse\x12\x1a\n" +
+	"\x05token\x18\x01 \x01(\tB\x04\x90\xb5\x18\x01R\x05token\x12\x1d\n" +
+	"\n" +
+	"expires_at\x18\x02 \x01(\x03R\texpiresAt\"9\n" +
+	"\x13JoinByInviteRequest\x12\"\n" +
+	"\x05token\x18\x01 \x01(\tB\f\xbaH\x05r\x03\x98\x01+\x90\xb5\x18\x01R\x05token\"1\n" +
+	"\x14JoinByInviteResponse\x12\x19\n" +
+	"\bgroup_id\x18\x01 \x01(\x05R\agroupId2\xc6\b\n" +
+	"\fGroupService\x12R\n" +
+	"\rSetGroupAdmin\x12\x1c.api.v1.SetGroupAdminRequest\x1a\x1d.api.v1.SetGroupAdminResponse\"\x04\xa0\xb5\x18\x01\x12L\n" +
+	"\vGroupInvite\x12\x1a.api.v1.GroupInviteRequest\x1a\x1b.api.v1.GroupInviteResponse\"\x04\xa0\xb5\x18\x01\x12O\n" +
+	"\fJoinByInvite\x12\x1b.api.v1.JoinByInviteRequest\x1a\x1c.api.v1.JoinByInviteResponse\"\x04\xa0\xb5\x18\x01\x12L\n" +
 	"\vCreateGroup\x12\x1a.api.v1.CreateGroupRequest\x1a\x1b.api.v1.CreateGroupResponse\"\x04\xa0\xb5\x18\x01\x12R\n" +
 	"\rDissolveGroup\x12\x1c.api.v1.DissolveGroupRequest\x1a\x1d.api.v1.DissolveGroupResponse\"\x04\xa0\xb5\x18\x01\x12X\n" +
 	"\x0fUpdateGroupName\x12\x1e.api.v1.UpdateGroupNameRequest\x1a\x1f.api.v1.UpdateGroupNameResponse\"\x04\xa0\xb5\x18\x01\x12^\n" +
@@ -1080,7 +1402,7 @@ func file_api_v1_group_service_proto_rawDescGZIP() []byte {
 	return file_api_v1_group_service_proto_rawDescData
 }
 
-var file_api_v1_group_service_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+var file_api_v1_group_service_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
 var file_api_v1_group_service_proto_goTypes = []any{
 	(*CreateGroupRequest)(nil),             // 0: api.v1.CreateGroupRequest
 	(*CreateGroupResponse)(nil),            // 1: api.v1.CreateGroupResponse
@@ -1102,38 +1424,50 @@ var file_api_v1_group_service_proto_goTypes = []any{
 	(*GetGroupInfoResponse)(nil),           // 17: api.v1.GetGroupInfoResponse
 	(*ListGroupsRequest)(nil),              // 18: api.v1.ListGroupsRequest
 	(*ListGroupsResponse)(nil),             // 19: api.v1.ListGroupsResponse
-	(*v1.GroupInfo)(nil),                   // 20: shared.v1.GroupInfo
-	(*v1.MemberInfo)(nil),                  // 21: shared.v1.MemberInfo
-	(*v1.UserInfo)(nil),                    // 22: shared.v1.UserInfo
+	(*SetGroupAdminRequest)(nil),           // 20: api.v1.SetGroupAdminRequest
+	(*SetGroupAdminResponse)(nil),          // 21: api.v1.SetGroupAdminResponse
+	(*GroupInviteRequest)(nil),             // 22: api.v1.GroupInviteRequest
+	(*GroupInviteResponse)(nil),            // 23: api.v1.GroupInviteResponse
+	(*JoinByInviteRequest)(nil),            // 24: api.v1.JoinByInviteRequest
+	(*JoinByInviteResponse)(nil),           // 25: api.v1.JoinByInviteResponse
+	(*v1.GroupInfo)(nil),                   // 26: shared.v1.GroupInfo
+	(*v1.MemberInfo)(nil),                  // 27: shared.v1.MemberInfo
+	(*v1.UserInfo)(nil),                    // 28: shared.v1.UserInfo
 }
 var file_api_v1_group_service_proto_depIdxs = []int32{
-	20, // 0: api.v1.CreateGroupResponse.group:type_name -> shared.v1.GroupInfo
-	20, // 1: api.v1.GetGroupInfoResponse.group:type_name -> shared.v1.GroupInfo
-	21, // 2: api.v1.GetGroupInfoResponse.members:type_name -> shared.v1.MemberInfo
-	22, // 3: api.v1.GetGroupInfoResponse.users:type_name -> shared.v1.UserInfo
-	20, // 4: api.v1.ListGroupsResponse.groups:type_name -> shared.v1.GroupInfo
-	0,  // 5: api.v1.GroupService.CreateGroup:input_type -> api.v1.CreateGroupRequest
-	2,  // 6: api.v1.GroupService.DissolveGroup:input_type -> api.v1.DissolveGroupRequest
-	4,  // 7: api.v1.GroupService.UpdateGroupName:input_type -> api.v1.UpdateGroupNameRequest
-	6,  // 8: api.v1.GroupService.UpdateGroupAvatar:input_type -> api.v1.UpdateGroupAvatarRequest
-	8,  // 9: api.v1.GroupService.UpdateGroupDescription:input_type -> api.v1.UpdateGroupDescriptionRequest
-	10, // 10: api.v1.GroupService.InviteMembers:input_type -> api.v1.InviteMembersRequest
-	12, // 11: api.v1.GroupService.RemoveMember:input_type -> api.v1.RemoveMemberRequest
-	14, // 12: api.v1.GroupService.LeaveGroup:input_type -> api.v1.LeaveGroupRequest
-	16, // 13: api.v1.GroupService.GetGroupInfo:input_type -> api.v1.GetGroupInfoRequest
-	18, // 14: api.v1.GroupService.ListGroups:input_type -> api.v1.ListGroupsRequest
-	1,  // 15: api.v1.GroupService.CreateGroup:output_type -> api.v1.CreateGroupResponse
-	3,  // 16: api.v1.GroupService.DissolveGroup:output_type -> api.v1.DissolveGroupResponse
-	5,  // 17: api.v1.GroupService.UpdateGroupName:output_type -> api.v1.UpdateGroupNameResponse
-	7,  // 18: api.v1.GroupService.UpdateGroupAvatar:output_type -> api.v1.UpdateGroupAvatarResponse
-	9,  // 19: api.v1.GroupService.UpdateGroupDescription:output_type -> api.v1.UpdateGroupDescriptionResponse
-	11, // 20: api.v1.GroupService.InviteMembers:output_type -> api.v1.InviteMembersResponse
-	13, // 21: api.v1.GroupService.RemoveMember:output_type -> api.v1.RemoveMemberResponse
-	15, // 22: api.v1.GroupService.LeaveGroup:output_type -> api.v1.LeaveGroupResponse
-	17, // 23: api.v1.GroupService.GetGroupInfo:output_type -> api.v1.GetGroupInfoResponse
-	19, // 24: api.v1.GroupService.ListGroups:output_type -> api.v1.ListGroupsResponse
-	15, // [15:25] is the sub-list for method output_type
-	5,  // [5:15] is the sub-list for method input_type
+	26, // 0: api.v1.CreateGroupResponse.group:type_name -> shared.v1.GroupInfo
+	26, // 1: api.v1.GetGroupInfoResponse.group:type_name -> shared.v1.GroupInfo
+	27, // 2: api.v1.GetGroupInfoResponse.members:type_name -> shared.v1.MemberInfo
+	28, // 3: api.v1.GetGroupInfoResponse.users:type_name -> shared.v1.UserInfo
+	26, // 4: api.v1.ListGroupsResponse.groups:type_name -> shared.v1.GroupInfo
+	20, // 5: api.v1.GroupService.SetGroupAdmin:input_type -> api.v1.SetGroupAdminRequest
+	22, // 6: api.v1.GroupService.GroupInvite:input_type -> api.v1.GroupInviteRequest
+	24, // 7: api.v1.GroupService.JoinByInvite:input_type -> api.v1.JoinByInviteRequest
+	0,  // 8: api.v1.GroupService.CreateGroup:input_type -> api.v1.CreateGroupRequest
+	2,  // 9: api.v1.GroupService.DissolveGroup:input_type -> api.v1.DissolveGroupRequest
+	4,  // 10: api.v1.GroupService.UpdateGroupName:input_type -> api.v1.UpdateGroupNameRequest
+	6,  // 11: api.v1.GroupService.UpdateGroupAvatar:input_type -> api.v1.UpdateGroupAvatarRequest
+	8,  // 12: api.v1.GroupService.UpdateGroupDescription:input_type -> api.v1.UpdateGroupDescriptionRequest
+	10, // 13: api.v1.GroupService.InviteMembers:input_type -> api.v1.InviteMembersRequest
+	12, // 14: api.v1.GroupService.RemoveMember:input_type -> api.v1.RemoveMemberRequest
+	14, // 15: api.v1.GroupService.LeaveGroup:input_type -> api.v1.LeaveGroupRequest
+	16, // 16: api.v1.GroupService.GetGroupInfo:input_type -> api.v1.GetGroupInfoRequest
+	18, // 17: api.v1.GroupService.ListGroups:input_type -> api.v1.ListGroupsRequest
+	21, // 18: api.v1.GroupService.SetGroupAdmin:output_type -> api.v1.SetGroupAdminResponse
+	23, // 19: api.v1.GroupService.GroupInvite:output_type -> api.v1.GroupInviteResponse
+	25, // 20: api.v1.GroupService.JoinByInvite:output_type -> api.v1.JoinByInviteResponse
+	1,  // 21: api.v1.GroupService.CreateGroup:output_type -> api.v1.CreateGroupResponse
+	3,  // 22: api.v1.GroupService.DissolveGroup:output_type -> api.v1.DissolveGroupResponse
+	5,  // 23: api.v1.GroupService.UpdateGroupName:output_type -> api.v1.UpdateGroupNameResponse
+	7,  // 24: api.v1.GroupService.UpdateGroupAvatar:output_type -> api.v1.UpdateGroupAvatarResponse
+	9,  // 25: api.v1.GroupService.UpdateGroupDescription:output_type -> api.v1.UpdateGroupDescriptionResponse
+	11, // 26: api.v1.GroupService.InviteMembers:output_type -> api.v1.InviteMembersResponse
+	13, // 27: api.v1.GroupService.RemoveMember:output_type -> api.v1.RemoveMemberResponse
+	15, // 28: api.v1.GroupService.LeaveGroup:output_type -> api.v1.LeaveGroupResponse
+	17, // 29: api.v1.GroupService.GetGroupInfo:output_type -> api.v1.GetGroupInfoResponse
+	19, // 30: api.v1.GroupService.ListGroups:output_type -> api.v1.ListGroupsResponse
+	18, // [18:31] is the sub-list for method output_type
+	5,  // [5:18] is the sub-list for method input_type
 	5,  // [5:5] is the sub-list for extension type_name
 	5,  // [5:5] is the sub-list for extension extendee
 	0,  // [0:5] is the sub-list for field type_name
@@ -1151,7 +1485,7 @@ func file_api_v1_group_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_v1_group_service_proto_rawDesc), len(file_api_v1_group_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   20,
+			NumMessages:   26,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

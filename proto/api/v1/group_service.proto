@@ -24,6 +24,18 @@ option go_package = "github.com/kerynex/kerynex-proto/gen/go/api/v1;apiv1";
 //     MemberRemovedEvent.
 //   - Setting changes: GroupInfoChangedEvent.
 service GroupService {
+  // Grant or remove administrator privileges as the owner.
+  rpc SetGroupAdmin(SetGroupAdminRequest) returns (SetGroupAdminResponse) {
+    option (shared.v1.user_only) = true;
+  }
+  // Rotate or revoke the active group invitation.
+  rpc GroupInvite(GroupInviteRequest) returns (GroupInviteResponse) {
+    option (shared.v1.user_only) = true;
+  }
+  // Redeem an unexpired group invitation.
+  rpc JoinByInvite(JoinByInviteRequest) returns (JoinByInviteResponse) {
+    option (shared.v1.user_only) = true;
+  }
   // ── Lifecycle ──
 
   // CreateGroup creates a new group conversation.
@@ -317,4 +329,48 @@ message ListGroupsResponse {
   repeated shared.v1.GroupInfo groups = 1;
   // Whether there are more groups beyond this page.
   bool has_more = 2;
+}
+
+// SetGroupAdminRequest supplies the authenticated operation parameters.
+message SetGroupAdminRequest {
+  // group id.
+  int32 group_id = 1 [(buf.validate.field).int32.gt = 0];
+  // user id.
+  int32 user_id = 2 [(buf.validate.field).int32.gt = 0];
+  // admin.
+  bool admin = 3;
+}
+
+// SetGroupAdminResponse contains the result of the operation.
+message SetGroupAdminResponse {}
+
+// GroupInviteRequest supplies the authenticated operation parameters.
+message GroupInviteRequest {
+  // group id.
+  int32 group_id = 1 [(buf.validate.field).int32.gt = 0];
+  // revoke.
+  bool revoke = 2;
+}
+
+// GroupInviteResponse contains the result of the operation.
+message GroupInviteResponse {
+  // token.
+  string token = 1 [(shared.v1.sensitive) = true];
+  // expires at in Unix milliseconds.
+  int64 expires_at = 2;
+}
+
+// JoinByInviteRequest supplies the authenticated operation parameters.
+message JoinByInviteRequest {
+  // token.
+  string token = 1 [
+    (buf.validate.field).string.len = 43,
+    (shared.v1.sensitive) = true
+  ];
+}
+
+// JoinByInviteResponse contains the result of the operation.
+message JoinByInviteResponse {
+  // group id.
+  int32 group_id = 1;
 }
