@@ -8,6 +8,18 @@ option go_package = "github.com/kerynex/kerynex-proto/gen/go/api/v1;apiv1";
 
 // WorkspaceService provides live, user-scoped search and explicitly saved preferences.
 service WorkspaceService {
+  // Publish a reviewed, successful task as an owner reply to its original message.
+  rpc PublishFollowUp(PublishFollowUpRequest) returns (PublishFollowUpResponse) {
+    option (shared.v1.user_only) = true;
+  }
+  // Create or update a private follow-up at an expected version.
+  rpc ChangeFollowUp(ChangeFollowUpRequest) returns (ChangeFollowUpResponse) {
+    option (shared.v1.user_only) = true;
+  }
+  // Read personal follow-ups without marking their sources as read.
+  rpc ListFollowUps(ListFollowUpsRequest) returns (ListFollowUpsResponse) {
+    option (shared.v1.user_only) = true;
+  }
   // Forward visible text as independent copies or a digest. Retry with the same batch ID.
   rpc ForwardMessages(ForwardMessagesRequest) returns (ForwardMessagesResponse) {
     option (shared.v1.user_only) = true;
@@ -334,4 +346,118 @@ message GetPresenceResponse {
   bool online = 2;
   // last active at in Unix milliseconds.
   int64 last_active_at = 3;
+}
+
+// PublishFollowUpRequest requires a separate confirmation of the displayed result.
+message PublishFollowUpRequest {
+  // Source conversation.
+  int64 conversation_id = 1 [(buf.validate.field).int64.gt = 0];
+  // Original reply target.
+  int64 message_id = 2 [(buf.validate.field).int64.gt = 0];
+  // Current follow-up version.
+  int64 version = 3 [(buf.validate.field).int64.gt = 0];
+  // Linked task.
+  int64 task_id = 4 [(buf.validate.field).int64.gt = 0];
+  // Exact final snapshot shown in the preview.
+  int64 task_version = 5 [(buf.validate.field).int64.gt = 0];
+  // Affirm sending to all participants in this conversation.
+  bool confirm = 6 [(buf.validate.field).bool.const = true];
+}
+
+// PublishFollowUpResponse replays the original receipt without sending again.
+message PublishFollowUpResponse {
+  // Accepted reply ID. When zero, refresh the follow-up for automatic reconciliation.
+  int64 message_id = 1;
+}
+
+// FollowUp references one accessible message. Text is resolved on each read.
+message FollowUp {
+  // Stable ordering key.
+  int64 id = 1;
+  // Monotonic edit token.
+  int64 version = 2;
+  // Live source and its thread root.
+  SourceHit source = 3;
+  // UTC Unix milliseconds, zero for no reminder.
+  int64 due_at = 4;
+  // Whether the owner has completed the item.
+  bool completed = 5;
+  // The linked task, if explicitly delegated.
+  int64 task_id = 6;
+  // A worker has delivered the current reminder to the personal inbox.
+  bool notified = 7;
+  // Accepted thread reply. A confirmed task cannot create a second reply.
+  int64 published_message_id = 8;
+  // The server is reconciling a confirmed send. Never submit a new message.
+  bool publication_pending = 9;
+}
+
+// ChangeFollowUpRequest applies one operation to a message owned or visible to the caller.
+message ChangeFollowUpRequest {
+  // Source conversation.
+  int64 conversation_id = 1 [(buf.validate.field).int64.gt = 0];
+  // Source message.
+  int64 message_id = 2 [(buf.validate.field).int64.gt = 0];
+  // Zero only for create.
+  int64 version = 3 [(buf.validate.field).int64.gte = 0];
+  // One action per request. Reschedule with zero to cancel a reminder.
+  string action = 4 [(buf.validate.field).string = {
+    in: [
+      "create",
+      "reschedule",
+      "complete",
+      "reopen",
+      "delete",
+      "delegate"
+    ]
+  }];
+  // Optional UTC Unix milliseconds.
+  int64 due_at = 5 [(buf.validate.field).int64 = {
+    gte: 0
+    lte: 253402300799999
+  }];
+  // Explicit existing grant for this source only.
+  int64 grant_id = 6 [(buf.validate.field).int64.gte = 0];
+  // Stable UUID per operation. Retried requests do not repeat effects.
+  string request_id = 7 [(buf.validate.field).string.uuid = true];
+
+  option (buf.validate.message).cel = {
+    id: "follow_up.action"
+    message: "Check version, time and grant against the selected action"
+    expression: "(this.action == 'create') == (this.version == 0) && (this.action == 'delegate') == (this.grant_id > 0) && (this.due_at == 0 || this.action in ['create','reschedule','reopen'])"
+  };
+}
+
+// ChangeFollowUpResponse reports whether a write needs user reconciliation.
+message ChangeFollowUpResponse {
+  // A stale version or invalid state transition did not mutate the item.
+  bool conflict = 1;
+  // Echo of the committed version, including on retry.
+  int64 version = 2;
+}
+
+// ListFollowUpsRequest scopes a private newest-first page.
+message ListFollowUpsRequest {
+  // All conversations when zero.
+  int64 conversation_id = 1 [(buf.validate.field).int64.gte = 0];
+  // Due includes overdue items. Inbox excludes muted chats.
+  string view = 2 [(buf.validate.field).string = {
+    in: [
+      "",
+      "open",
+      "due",
+      "completed",
+      "inbox"
+    ]
+  }];
+  // Exclusive ID cursor. Zero starts a new listing.
+  int64 before_id = 3 [(buf.validate.field).int64.gte = 0];
+}
+
+// ListFollowUpsResponse contains only accessible sources.
+message ListFollowUpsResponse {
+  // At most 25 visible entries per page.
+  repeated FollowUp items = 1;
+  // Continue even after an empty filtered page until this is zero.
+  int64 next_before_id = 2;
 }
