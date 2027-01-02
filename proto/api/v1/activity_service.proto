@@ -1,0 +1,125 @@
+syntax = "proto3";
+package api.v1;
+
+import "buf/validate/validate.proto";
+import "shared/v1/options.proto";
+
+option go_package = "github.com/kerynex/kerynex-proto/gen/go/api/v1;apiv1";
+
+// ActivityService manages human conversation activity independently of unread sync.
+service ActivityService {
+  // Refresh or stop a short-lived typing indicator.
+  rpc SetTyping(SetTypingRequest) returns (SetTypingResponse) {
+    option (shared.v1.user_only) = true;
+  }
+  // Confirm exact private deliveries or explicit foreground entry.
+  rpc ConfirmActivity(ConfirmActivityRequest) returns (ConfirmActivityResponse) {
+    option (shared.v1.user_only) = true;
+  }
+  // Read counts for own messages and optionally page through readers.
+  rpc GetReceipts(GetReceiptsRequest) returns (GetReceiptsResponse) {
+    option (shared.v1.user_only) = true;
+  }
+  // Read or change account-wide sharing controls.
+  rpc ActivitySettings(ActivitySettingsRequest) returns (ActivitySettingsResponse) {
+    option (shared.v1.user_only) = true;
+  }
+}
+
+// SetTypingRequest never carries text. Renew at most every three seconds.
+message SetTypingRequest {
+  // Current conversation.
+  int64 conversation_id = 1 [(buf.validate.field).int64.gt = 0];
+  // Zero for the main composer.
+  int64 thread_root_id = 2 [(buf.validate.field).int64.gte = 0];
+  // False ends this session's activity.
+  bool active = 3;
+  // Strictly increasing per session and composer, including stop requests.
+  int64 sequence = 4 [(buf.validate.field).int64.gt = 0];
+}
+
+// SetTypingResponse acknowledges processing, not delivery.
+message SetTypingResponse {}
+
+// ConfirmActivityRequest does not change the caller's own unread position.
+message ConfirmActivityRequest {
+  // Current conversation.
+  int64 conversation_id = 1 [(buf.validate.field).int64.gt = 0];
+  // Explicit foreground entry up to the latest known ID. Zero for delivery only.
+  // Includes replies. This does not attest to reading every individual message.
+  int64 read_through = 2 [(buf.validate.field).int64.gte = 0];
+  // Exact private message IDs received from the peer. Never fill gaps.
+  repeated int64 delivered_ids = 3 [(buf.validate.field).repeated = {
+    max_items: 50
+    unique: true
+    items: {
+      int64: {gt: 0}
+    }
+  }];
+}
+
+// ConfirmActivityResponse contains no other participant's state.
+message ConfirmActivityResponse {}
+
+// GetReceiptsRequest batches visible outgoing messages without marking anything read.
+message GetReceiptsRequest {
+  // Current conversation.
+  int64 conversation_id = 1 [(buf.validate.field).int64.gt = 0];
+  // Outgoing IDs for a history page.
+  repeated int64 message_ids = 2 [(buf.validate.field).repeated = {
+    min_items: 1
+    max_items: 50
+    unique: true
+    items: {
+      int64: {gt: 0}
+    }
+  }];
+  // For one requested ID, include up to 50 readers.
+  int64 list_for_id = 3 [(buf.validate.field).int64.gte = 0];
+  // Exclusive reader cursor.
+  int32 after_user_id = 4 [(buf.validate.field).int32.gte = 0];
+}
+
+// MessageReceipt is a current snapshot, not proof of attention.
+message MessageReceipt {
+  // Outgoing message.
+  int64 message_id = 1;
+  // At least one peer device explicitly received this private message.
+  bool delivered = 2;
+  // Distinct eligible human readers excluding the author.
+  int32 read_count = 3;
+}
+
+// ReceiptReader is a currently visible participant.
+message ReceiptReader {
+  // Account ID.
+  int32 user_id = 1;
+  // Display label.
+  string name = 2;
+}
+
+// GetReceiptsResponse omits inaccessible, recalled and incoming messages.
+message GetReceiptsResponse {
+  // One summary per visible outgoing message.
+  repeated MessageReceipt receipts = 1;
+  // Only for list_for_id.
+  repeated ReceiptReader readers = 2;
+  // Zero on the last page.
+  int32 next_user_id = 3;
+}
+
+// ActivitySettingsRequest omits both fields for a read-only request.
+message ActivitySettingsRequest {
+  // Share transient input activity.
+  optional bool share_typing = 1;
+  // Share explicit foreground confirmations. Disabling clears previous positions.
+  optional bool share_read = 2;
+}
+
+// ActivitySettingsResponse returns the resulting account settings.
+message ActivitySettingsResponse {
+  // Effective typing setting.
+  bool share_typing = 1;
+  // Effective read sharing setting.
+  bool share_read = 2;
+}

@@ -70,6 +70,10 @@ message NonSnUpdate {
     CardActionAnswer card_action_answer = 2;
     // Card action submission from a user (delivered to agent, ephemeral).
     CardActionPayload card_action = 3;
+    // Ephemeral human input indicator. Never replayed.
+    TypingEvent typing = 4;
+    // Private receipt invalidation. Fetch current permission-filtered snapshots.
+    ReceiptsChanged receipts_changed = 5;
   }
 }
 
@@ -289,4 +293,26 @@ message AgentStatusChangedEvent {
   int32 agent_user_id = 1;
   // New agent status.
   AgentStatus new_status = 2;
+}
+
+// TypingEvent aggregates active sessions without exposing device identifiers.
+message TypingEvent {
+  // Scope.
+  int64 conversation_id = 1;
+  // Zero outside a thread.
+  int64 thread_root_id = 2;
+  // Human participant.
+  int32 user_id = 3;
+  // Current display label.
+  string name = 4;
+  // Server-ordered revision within the active window.
+  int64 revision = 5;
+  // Unix milliseconds. Zero means stopped.
+  int64 expires_at = 6;
+}
+
+// ReceiptsChanged is an online-only hint, not a read or delivery acknowledgement.
+message ReceiptsChanged {
+  // Conversation whose receipts may have changed.
+  int64 conversation_id = 1;
 }
