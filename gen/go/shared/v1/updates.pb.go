@@ -405,6 +405,8 @@ type NonSnUpdate struct {
 	//	*NonSnUpdate_MessageEnvelope
 	//	*NonSnUpdate_CardActionAnswer
 	//	*NonSnUpdate_CardAction
+	//	*NonSnUpdate_Typing
+	//	*NonSnUpdate_ReceiptsChanged
 	Update        isNonSnUpdate_Update `protobuf_oneof:"update"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -474,6 +476,24 @@ func (x *NonSnUpdate) GetCardAction() *CardActionPayload {
 	return nil
 }
 
+func (x *NonSnUpdate) GetTyping() *TypingEvent {
+	if x != nil {
+		if x, ok := x.Update.(*NonSnUpdate_Typing); ok {
+			return x.Typing
+		}
+	}
+	return nil
+}
+
+func (x *NonSnUpdate) GetReceiptsChanged() *ReceiptsChanged {
+	if x != nil {
+		if x, ok := x.Update.(*NonSnUpdate_ReceiptsChanged); ok {
+			return x.ReceiptsChanged
+		}
+	}
+	return nil
+}
+
 type isNonSnUpdate_Update interface {
 	isNonSnUpdate_Update()
 }
@@ -493,11 +513,25 @@ type NonSnUpdate_CardAction struct {
 	CardAction *CardActionPayload `protobuf:"bytes,3,opt,name=card_action,json=cardAction,proto3,oneof"`
 }
 
+type NonSnUpdate_Typing struct {
+	// Ephemeral human input indicator. Never replayed.
+	Typing *TypingEvent `protobuf:"bytes,4,opt,name=typing,proto3,oneof"`
+}
+
+type NonSnUpdate_ReceiptsChanged struct {
+	// Private receipt invalidation. Fetch current permission-filtered snapshots.
+	ReceiptsChanged *ReceiptsChanged `protobuf:"bytes,5,opt,name=receipts_changed,json=receiptsChanged,proto3,oneof"`
+}
+
 func (*NonSnUpdate_MessageEnvelope) isNonSnUpdate_Update() {}
 
 func (*NonSnUpdate_CardActionAnswer) isNonSnUpdate_Update() {}
 
 func (*NonSnUpdate_CardAction) isNonSnUpdate_Update() {}
+
+func (*NonSnUpdate_Typing) isNonSnUpdate_Update() {}
+
+func (*NonSnUpdate_ReceiptsChanged) isNonSnUpdate_Update() {}
 
 // CardActionAnswer carries the agent's response to a card action.
 // Pushed as NonSnUpdate to the user who submitted the action.
@@ -1661,6 +1695,143 @@ func (x *AgentStatusChangedEvent) GetNewStatus() AgentStatus {
 	return AgentStatus_AGENT_STATUS_UNSPECIFIED
 }
 
+// TypingEvent aggregates active sessions without exposing device identifiers.
+type TypingEvent struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Scope.
+	ConversationId int64 `protobuf:"varint,1,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
+	// Zero outside a thread.
+	ThreadRootId int64 `protobuf:"varint,2,opt,name=thread_root_id,json=threadRootId,proto3" json:"thread_root_id,omitempty"`
+	// Human participant.
+	UserId int32 `protobuf:"varint,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// Current display label.
+	Name string `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
+	// Server-ordered revision within the active window.
+	Revision int64 `protobuf:"varint,5,opt,name=revision,proto3" json:"revision,omitempty"`
+	// Unix milliseconds. Zero means stopped.
+	ExpiresAt     int64 `protobuf:"varint,6,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TypingEvent) Reset() {
+	*x = TypingEvent{}
+	mi := &file_shared_v1_updates_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TypingEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TypingEvent) ProtoMessage() {}
+
+func (x *TypingEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_shared_v1_updates_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TypingEvent.ProtoReflect.Descriptor instead.
+func (*TypingEvent) Descriptor() ([]byte, []int) {
+	return file_shared_v1_updates_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *TypingEvent) GetConversationId() int64 {
+	if x != nil {
+		return x.ConversationId
+	}
+	return 0
+}
+
+func (x *TypingEvent) GetThreadRootId() int64 {
+	if x != nil {
+		return x.ThreadRootId
+	}
+	return 0
+}
+
+func (x *TypingEvent) GetUserId() int32 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *TypingEvent) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *TypingEvent) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *TypingEvent) GetExpiresAt() int64 {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return 0
+}
+
+// ReceiptsChanged is an online-only hint, not a read or delivery acknowledgement.
+type ReceiptsChanged struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Conversation whose receipts may have changed.
+	ConversationId int64 `protobuf:"varint,1,opt,name=conversation_id,json=conversationId,proto3" json:"conversation_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ReceiptsChanged) Reset() {
+	*x = ReceiptsChanged{}
+	mi := &file_shared_v1_updates_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReceiptsChanged) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReceiptsChanged) ProtoMessage() {}
+
+func (x *ReceiptsChanged) ProtoReflect() protoreflect.Message {
+	mi := &file_shared_v1_updates_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReceiptsChanged.ProtoReflect.Descriptor instead.
+func (*ReceiptsChanged) Descriptor() ([]byte, []int) {
+	return file_shared_v1_updates_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *ReceiptsChanged) GetConversationId() int64 {
+	if x != nil {
+		return x.ConversationId
+	}
+	return 0
+}
+
 var File_shared_v1_updates_proto protoreflect.FileDescriptor
 
 const file_shared_v1_updates_proto_rawDesc = "" +
@@ -1687,12 +1858,14 @@ const file_shared_v1_updates_proto_rawDesc = "" +
 	"\x0fmessage_deleted\x18\x12 \x01(\v2\x1e.shared.v1.MessageDeletedEventH\x00R\x0emessageDeleted\x12C\n" +
 	"\rcontact_added\x18\x13 \x01(\v2\x1c.shared.v1.ContactAddedEventH\x00R\fcontactAdded\x12e\n" +
 	"\x19message_reactions_changed\x18\x14 \x01(\v2'.shared.v1.MessageReactionsChangedEventH\x00R\x17messageReactionsChangedB\b\n" +
-	"\x06update\"\xee\x01\n" +
+	"\x06update\"\xe9\x02\n" +
 	"\vNonSnUpdate\x12G\n" +
 	"\x10message_envelope\x18\x01 \x01(\v2\x1a.shared.v1.MessageEnvelopeH\x00R\x0fmessageEnvelope\x12K\n" +
 	"\x12card_action_answer\x18\x02 \x01(\v2\x1b.shared.v1.CardActionAnswerH\x00R\x10cardActionAnswer\x12?\n" +
 	"\vcard_action\x18\x03 \x01(\v2\x1c.shared.v1.CardActionPayloadH\x00R\n" +
-	"cardActionB\b\n" +
+	"cardAction\x120\n" +
+	"\x06typing\x18\x04 \x01(\v2\x16.shared.v1.TypingEventH\x00R\x06typing\x12G\n" +
+	"\x10receipts_changed\x18\x05 \x01(\v2\x1a.shared.v1.ReceiptsChangedH\x00R\x0freceiptsChangedB\b\n" +
 	"\x06update\"\xce\x01\n" +
 	"\x10CardActionAnswer\x12\x1b\n" +
 	"\taction_id\x18\x01 \x01(\tR\bactionId\x12'\n" +
@@ -1776,7 +1949,17 @@ const file_shared_v1_updates_proto_rawDesc = "" +
 	"\x17AgentStatusChangedEvent\x12\"\n" +
 	"\ragent_user_id\x18\x01 \x01(\x05R\vagentUserId\x125\n" +
 	"\n" +
-	"new_status\x18\x02 \x01(\x0e2\x16.shared.v1.AgentStatusR\tnewStatusB\x9e\x01\n" +
+	"new_status\x18\x02 \x01(\x0e2\x16.shared.v1.AgentStatusR\tnewStatus\"\xc4\x01\n" +
+	"\vTypingEvent\x12'\n" +
+	"\x0fconversation_id\x18\x01 \x01(\x03R\x0econversationId\x12$\n" +
+	"\x0ethread_root_id\x18\x02 \x01(\x03R\fthreadRootId\x12\x17\n" +
+	"\auser_id\x18\x03 \x01(\x05R\x06userId\x12\x12\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\x12\x1a\n" +
+	"\brevision\x18\x05 \x01(\x03R\brevision\x12\x1d\n" +
+	"\n" +
+	"expires_at\x18\x06 \x01(\x03R\texpiresAt\":\n" +
+	"\x0fReceiptsChanged\x12'\n" +
+	"\x0fconversation_id\x18\x01 \x01(\x03R\x0econversationIdB\x9e\x01\n" +
 	"\rcom.shared.v1B\fUpdatesProtoP\x01Z:github.com/kerynex/kerynex-proto/gen/go/shared/v1;sharedv1\xa2\x02\x03SXX\xaa\x02\tShared.V1\xca\x02\tShared\\V1\xe2\x02\x15Shared\\V1\\GPBMetadata\xea\x02\n" +
 	"Shared::V1b\x06proto3"
 
@@ -1792,7 +1975,7 @@ func file_shared_v1_updates_proto_rawDescGZIP() []byte {
 	return file_shared_v1_updates_proto_rawDescData
 }
 
-var file_shared_v1_updates_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
+var file_shared_v1_updates_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_shared_v1_updates_proto_goTypes = []any{
 	(*SnUpdate)(nil),                     // 0: shared.v1.SnUpdate
 	(*NonSnUpdate)(nil),                  // 1: shared.v1.NonSnUpdate
@@ -1815,14 +1998,16 @@ var file_shared_v1_updates_proto_goTypes = []any{
 	(*RemovedFromGroupEvent)(nil),        // 18: shared.v1.RemovedFromGroupEvent
 	(*GroupDissolvedEvent)(nil),          // 19: shared.v1.GroupDissolvedEvent
 	(*AgentStatusChangedEvent)(nil),      // 20: shared.v1.AgentStatusChangedEvent
-	(*MessageEnvelope)(nil),              // 21: shared.v1.MessageEnvelope
-	(*MessageReactionsChangedEvent)(nil), // 22: shared.v1.MessageReactionsChangedEvent
-	(*PendingRequestItem)(nil),           // 23: shared.v1.PendingRequestItem
-	(ConversationActionType)(0),          // 24: shared.v1.ConversationActionType
-	(AgentStatus)(0),                     // 25: shared.v1.AgentStatus
+	(*TypingEvent)(nil),                  // 21: shared.v1.TypingEvent
+	(*ReceiptsChanged)(nil),              // 22: shared.v1.ReceiptsChanged
+	(*MessageEnvelope)(nil),              // 23: shared.v1.MessageEnvelope
+	(*MessageReactionsChangedEvent)(nil), // 24: shared.v1.MessageReactionsChangedEvent
+	(*PendingRequestItem)(nil),           // 25: shared.v1.PendingRequestItem
+	(ConversationActionType)(0),          // 26: shared.v1.ConversationActionType
+	(AgentStatus)(0),                     // 27: shared.v1.AgentStatus
 }
 var file_shared_v1_updates_proto_depIdxs = []int32{
-	21, // 0: shared.v1.SnUpdate.message_envelope:type_name -> shared.v1.MessageEnvelope
+	23, // 0: shared.v1.SnUpdate.message_envelope:type_name -> shared.v1.MessageEnvelope
 	5,  // 1: shared.v1.SnUpdate.friend_request_received:type_name -> shared.v1.FriendRequestReceivedEvent
 	6,  // 2: shared.v1.SnUpdate.friend_request_accepted:type_name -> shared.v1.FriendRequestAcceptedEvent
 	7,  // 3: shared.v1.SnUpdate.friend_request_rejected:type_name -> shared.v1.FriendRequestRejectedEvent
@@ -1839,19 +2024,21 @@ var file_shared_v1_updates_proto_depIdxs = []int32{
 	18, // 14: shared.v1.SnUpdate.removed_from_group:type_name -> shared.v1.RemovedFromGroupEvent
 	16, // 15: shared.v1.SnUpdate.message_deleted:type_name -> shared.v1.MessageDeletedEvent
 	12, // 16: shared.v1.SnUpdate.contact_added:type_name -> shared.v1.ContactAddedEvent
-	22, // 17: shared.v1.SnUpdate.message_reactions_changed:type_name -> shared.v1.MessageReactionsChangedEvent
-	21, // 18: shared.v1.NonSnUpdate.message_envelope:type_name -> shared.v1.MessageEnvelope
+	24, // 17: shared.v1.SnUpdate.message_reactions_changed:type_name -> shared.v1.MessageReactionsChangedEvent
+	23, // 18: shared.v1.NonSnUpdate.message_envelope:type_name -> shared.v1.MessageEnvelope
 	2,  // 19: shared.v1.NonSnUpdate.card_action_answer:type_name -> shared.v1.CardActionAnswer
 	3,  // 20: shared.v1.NonSnUpdate.card_action:type_name -> shared.v1.CardActionPayload
-	23, // 21: shared.v1.FriendRequestReceivedEvent.request:type_name -> shared.v1.PendingRequestItem
-	23, // 22: shared.v1.FriendRequestAcceptedEvent.request:type_name -> shared.v1.PendingRequestItem
-	24, // 23: shared.v1.ConversationActionEvent.action:type_name -> shared.v1.ConversationActionType
-	25, // 24: shared.v1.AgentStatusChangedEvent.new_status:type_name -> shared.v1.AgentStatus
-	25, // [25:25] is the sub-list for method output_type
-	25, // [25:25] is the sub-list for method input_type
-	25, // [25:25] is the sub-list for extension type_name
-	25, // [25:25] is the sub-list for extension extendee
-	0,  // [0:25] is the sub-list for field type_name
+	21, // 21: shared.v1.NonSnUpdate.typing:type_name -> shared.v1.TypingEvent
+	22, // 22: shared.v1.NonSnUpdate.receipts_changed:type_name -> shared.v1.ReceiptsChanged
+	25, // 23: shared.v1.FriendRequestReceivedEvent.request:type_name -> shared.v1.PendingRequestItem
+	25, // 24: shared.v1.FriendRequestAcceptedEvent.request:type_name -> shared.v1.PendingRequestItem
+	26, // 25: shared.v1.ConversationActionEvent.action:type_name -> shared.v1.ConversationActionType
+	27, // 26: shared.v1.AgentStatusChangedEvent.new_status:type_name -> shared.v1.AgentStatus
+	27, // [27:27] is the sub-list for method output_type
+	27, // [27:27] is the sub-list for method input_type
+	27, // [27:27] is the sub-list for extension type_name
+	27, // [27:27] is the sub-list for extension extendee
+	0,  // [0:27] is the sub-list for field type_name
 }
 
 func init() { file_shared_v1_updates_proto_init() }
@@ -1888,6 +2075,8 @@ func file_shared_v1_updates_proto_init() {
 		(*NonSnUpdate_MessageEnvelope)(nil),
 		(*NonSnUpdate_CardActionAnswer)(nil),
 		(*NonSnUpdate_CardAction)(nil),
+		(*NonSnUpdate_Typing)(nil),
+		(*NonSnUpdate_ReceiptsChanged)(nil),
 	}
 	file_shared_v1_updates_proto_msgTypes[14].OneofWrappers = []any{}
 	type x struct{}
@@ -1896,7 +2085,7 @@ func file_shared_v1_updates_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shared_v1_updates_proto_rawDesc), len(file_shared_v1_updates_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   21,
+			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
